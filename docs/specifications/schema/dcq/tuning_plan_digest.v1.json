@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tuning_plan_digest.v1.json",
+  "title": "DCQ tuning plan digest v1",
+  "type": "object",
+  "required": [
+    "tuning_plan_digest"
+  ],
+  "properties": {
+    "tuning_plan_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "algorithm": {
+      "type": "string",
+      "enum": [
+        "sha256"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,847 @@
+{
+  "cert_version": "v21",
+  "profiles": [
+    {
+      "cert_profile_id": "linux-ubuntu-22.04-baremetal-nvme-64gb-v21",
+      "os": {
+        "family": "linux",
+        "version": "ubuntu-22.04"
+      },
+      "filesystem": {
+        "type": "ext4",
+        "features_required": [
+          "fast_commit"
+        ],
+        "mount_options_required": [
+          "noatime",
+          "nodiratime",
+          "data=ordered",
+          "journal_async_commit",
+          "journal_ioprio=0",
+          "max_batch_time=0",
+          "min_batch_time=0"
+        ],
+        "mount_options_forbidden": [
+          "discard",
+          "nobarrier",
+          "data=writeback"
+        ]
+      },
+      "cpu_affinity": {
+        "append_thread_cpu_set": "2",
+        "barrier_thread_cpu_set": "3",
+        "background_agents_cpu_set": "4"
+      },
+      "numa_node_policy": {
+        "preferred_numa_node": 0,
+        "enforce_first_touch": true,
+        "fail_closed_on_violation": true
+      },
+      "boot_params_required": {
+        "isolcpus": "2-4",
+        "nohz_full": "2-4",
+        "rcu_nocbs": "2-4"
+      },
+      "storage": {
+        "class": "nvme",
+        "notes": "Dedicated bare-metal NVMe hosts targeting low-latency capture (64 GiB RAM)."
+      },
+      "cpu": {
+        "requires_crc32c": true
+      },
+      "io_uring_flags_required": [
+        "IORING_SETUP_SQPOLL",
+        "IORING_SETUP_SINGLE_ISSUER",
+        "IORING_SETUP_COOP_TASKRUN",
+        "IORING_SETUP_SQ_AFF"
+      ],
+      "io_uring_flags_optional": [
+        "IORING_SETUP_DEFER_TASKRUN"
+      ],
+      "crc32c_throughput_gbps_min": {
+        "tiny": 2,
+        "small": 4,
+        "medium": 8,
+        "large": 12
+      },
+      "sysctl_required": {
+        "vm.dirty_background_bytes": 1073741824,
+        "vm.dirty_bytes": 4294967296,
+        "vm.dirty_writeback_centisecs": 100,
+        "vm.dirty_expire_centisecs": 1000,
+        "vm.stat_interval": 120,
+        "kernel.numa_balancing": 0
+      },
+      "block_layer": {
+        "block_scheduler_candidates": [
+          "none",
+          "mq-deadline"
+        ],
+        "rq_affinity_candidates": [
+          1,
+          2
+        ],
+        "nr_requests_candidates": [
+          128,
+          256,
+          512
+        ]
+      },
+      "barrier_thresholds": {
+        "sync_p99_us_max": 5000,
+        "commit_cycle_p99_us_max": 8000
+      },
+      "performance_gates": {
+        "l_cc_p99_ns_max": 200,
+        "l_cc_p99_99_ns_max": 400,
+        "p99_commit_latency_us_max": 8000,
+        "p99_99_commit_latency_us_max": 16000,
+        "max_writer_hold_us_max": 1000,
+        "ratio_gates_enabled": false,
+        "R50_max": 4.0,
+        "R99_max": 8.0,
+        "Rc99_max": 4.0
+      },
+      "storage_key_requires_barrier_coordination": true,
+      "host_class": "bare_metal",
+      "visibility_seal_p99_us_target": 50,
+      "hugepage_policy": "madvise",
+      "write_profiles_allowed": [
+        "mmap_shared_async"
+      ],
+      "mmap_shared_async": {
+        "pretouch_policy": "required",
+        "pretouch_modes_allowed": [
+          "populate",
+          "touch",
+          "lock"
+        ],
+        "proactive_writeback_allowed": true,
+        "thp_backing_ratio_min_active_window": 0.6
+      },
+      "defaults": {
+        "append_mode": "direct",
+        "append_thread_rt_priority": 50,
+        "barrier_thread_rt_priority": 40,
+        "normalize_into_segment": true,
+        "streaming_store_cutoff_bytes": 12288,
+        "streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "raw_streaming_store_cutoff_bytes": 12288,
+        "raw_streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "commit_max_records": 4096,
+        "commit_max_bytes": 0,
+        "commit_max_delay_us": 0,
+        "replay_admission_max_delay_us": 250,
+        "replay_admission_max_pending_records": 8192,
+        "replay_admission_max_pending_bytes": 16777216,
+        "replay_admission_min_range_records": 4096,
+        "replay_admission_blocks_per_sec_max": 500,
+        "replay_index_checkpoint_interval_bytes": 67108864,
+        "replay_index_checkpoint_interval_s": 1,
+        "replay_index_checkpoint_required": true,
+        "replay_recovery_scan_bytes_max": 268435456,
+        "scan_io_backend": "mmap_prefault",
+        "publisher_replay_read_budget_bytes_per_sec": 0,
+        "tuning_enabled": true,
+        "tuning_max_runtime_s": 30,
+        "adaptive_sealing_enabled": true,
+        "pretouch_adaptive_enabled": false,
+        "pretouch_cpu_budget_pct": 0,
+        "proactive_writeback_enabled": true,
+        "proactive_writeback_stride_bytes": 16777216,
+        "proactive_writeback_window_bytes": 4194304,
+        "writeback_max_bytes_per_sec": 536870912,
+        "proactive_writeback_adaptive_enabled": true,
+        "proactive_writeback_stride_bytes_min": 4194304,
+        "proactive_writeback_stride_bytes_max": 33554432,
+        "proactive_writeback_window_bytes_min": 1048576,
+        "proactive_writeback_window_bytes_max": 8388608,
+        "writeback_max_bytes_per_sec_min": 134217728,
+        "writeback_max_bytes_per_sec_max": 2147483648,
+        "max_uncommitted_bytes_min": 16777216,
+        "max_uncommitted_bytes_max": 268435456,
+        "durability_max_delay_us_min": 500,
+        "durability_max_delay_us_max": 8000,
+        "barrier_coordinator_enabled": true,
+        "barrier_coordinator_max_in_flight": 2,
+        "barrier_coordinator_max_in_flight_min": 1,
+        "barrier_coordinator_max_in_flight_max": 4,
+        "barrier_epoch_us": 100,
+        "barrier_epoch_us_min": 25,
+        "barrier_epoch_us_max": 250,
+        "barrier_epoch_max_bytes": 16777216,
+        "background_agent_mode": "dedicated_threads",
+        "background_agent_pool_size": 1,
+        "segment_manifest_enabled": true,
+        "scrub_ledger_enabled": true,
+        "scrub_ledger_fsync_interval_s": 5,
+        "scrub_ledger_fsync_segments": 1,
+        "prepared_segments_dynamic_enabled": true,
+        "prepared_segments_max": 8,
+        "roll_guard_bytes_min": 134217728,
+        "roll_guard_bytes_max": 536870912,
+        "roll_guard_safety_factor": 2.0,
+        "cache_hot_window_bytes": 536870912,
+        "cache_drop_batch_bytes": 16777216,
+        "cache_drop_min_interval_ms": 50,
+        "pinned_hot_window_bytes_candidate": 536870912,
+        "pinned_hot_window_bytes_raw": 134217728,
+        "raw_cache_hot_window_bytes": 134217728,
+        "raw_post_commit_fadvise_dontneed_bytes": 134217728,
+        "disk_budget_pause_free_bytes": 0,
+        "disk_budget_reserve_free_bytes": 5368709120,
+        "disk_budget_reserve_file_enabled": true,
+        "disk_budget_critical_free_bytes": 536870912,
+        "disk_budget_check_interval_s": 5,
+        "retention_target_s": 172800,
+        "retention_safety_factor": 1.1,
+        "timer_slack_ns": 1,
+        "barrier_backend": "io_uring",
+        "sqpoll_keepalive_us": 200,
+        "sqpoll_cpu_budget_ratio_max": 0.05,
+        "append_minor_faults_per_sec_max": 0
+      },
+      "storage_layout": {
+        "requires_distinct_filesystems": true,
+        "tier_groups": [
+          {
+            "filesystem_role": "FS_RAW",
+            "tiers": [
+              "raw"
+            ]
+          },
+          {
+            "filesystem_role": "FS_BASE",
+            "tiers": [
+              "candidate",
+              "quarantine"
+            ]
+          }
+        ]
+      },
+      "nvme_power_policy_required": {
+        "max_latency_us": 0,
+        "policy_hint": "nvme_core.default_ps_max_latency_us=0"
+      },
+      "cpu_latency_policy_required": {
+        "governor_required": "performance",
+        "pm_qos_cpu_dma_latency_us_max": 0,
+        "policy_hint": "Set cpufreq governor to performance and hold /dev/cpu_dma_latency at 0."
+      },
+      "os_noise_gates": {
+        "timerlat_p99_us_max": 50,
+        "timerlat_max_us_max": 200,
+        "osnoise_p99_us_max": 50,
+        "osnoise_max_us_max": 200
+      },
+      "userspace_env_forbidden": [
+        "LD_PRELOAD",
+        "GLIBC_TUNABLES",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "LD_DEBUG",
+        "LD_HWCAP_MASK",
+        "LD_ASSUME_KERNEL",
+        "MALLOC_ARENA_MAX",
+        "MALLOC_TRIM_THRESHOLD_",
+        "MALLOC_MMAP_THRESHOLD_"
+      ],
+      "sysfs_required": {
+        "/sys/kernel/mm/ksm/run": "0"
+      }
+    },
+    {
+      "cert_profile_id": "linux-ubuntu-22.04-baremetal-nvme-128gb-v21",
+      "os": {
+        "family": "linux",
+        "version": "ubuntu-22.04"
+      },
+      "filesystem": {
+        "type": "ext4",
+        "features_required": [
+          "fast_commit"
+        ],
+        "mount_options_required": [
+          "noatime",
+          "nodiratime",
+          "data=ordered",
+          "journal_async_commit",
+          "journal_ioprio=0",
+          "max_batch_time=0",
+          "min_batch_time=0"
+        ],
+        "mount_options_forbidden": [
+          "discard",
+          "nobarrier",
+          "data=writeback"
+        ]
+      },
+      "cpu_affinity": {
+        "append_thread_cpu_set": "2",
+        "barrier_thread_cpu_set": "3",
+        "background_agents_cpu_set": "4"
+      },
+      "numa_node_policy": {
+        "preferred_numa_node": 0,
+        "enforce_first_touch": true,
+        "fail_closed_on_violation": true
+      },
+      "boot_params_required": {
+        "isolcpus": "2-4",
+        "nohz_full": "2-4",
+        "rcu_nocbs": "2-4"
+      },
+      "storage": {
+        "class": "nvme",
+        "notes": "Dedicated bare-metal NVMe hosts targeting low-latency capture (128 GiB RAM)."
+      },
+      "cpu": {
+        "requires_crc32c": true
+      },
+      "io_uring_flags_required": [
+        "IORING_SETUP_SQPOLL",
+        "IORING_SETUP_SINGLE_ISSUER",
+        "IORING_SETUP_COOP_TASKRUN",
+        "IORING_SETUP_SQ_AFF"
+      ],
+      "io_uring_flags_optional": [
+        "IORING_SETUP_DEFER_TASKRUN"
+      ],
+      "crc32c_throughput_gbps_min": {
+        "tiny": 2,
+        "small": 4,
+        "medium": 8,
+        "large": 12
+      },
+      "sysctl_required": {
+        "vm.dirty_background_bytes": 2147483648,
+        "vm.dirty_bytes": 8589934592,
+        "vm.dirty_writeback_centisecs": 100,
+        "vm.dirty_expire_centisecs": 1000,
+        "vm.stat_interval": 120,
+        "kernel.numa_balancing": 0
+      },
+      "block_layer": {
+        "block_scheduler_candidates": [
+          "none",
+          "mq-deadline"
+        ],
+        "rq_affinity_candidates": [
+          1,
+          2
+        ],
+        "nr_requests_candidates": [
+          128,
+          256,
+          512
+        ]
+      },
+      "barrier_thresholds": {
+        "sync_p99_us_max": 5000,
+        "commit_cycle_p99_us_max": 8000
+      },
+      "performance_gates": {
+        "l_cc_p99_ns_max": 200,
+        "l_cc_p99_99_ns_max": 400,
+        "p99_commit_latency_us_max": 8000,
+        "p99_99_commit_latency_us_max": 16000,
+        "max_writer_hold_us_max": 1000,
+        "ratio_gates_enabled": false,
+        "R50_max": 4.0,
+        "R99_max": 8.0,
+        "Rc99_max": 4.0
+      },
+      "storage_key_requires_barrier_coordination": true,
+      "host_class": "bare_metal",
+      "visibility_seal_p99_us_target": 50,
+      "hugepage_policy": "madvise",
+      "write_profiles_allowed": [
+        "mmap_shared_async"
+      ],
+      "mmap_shared_async": {
+        "pretouch_policy": "required",
+        "pretouch_modes_allowed": [
+          "populate",
+          "touch",
+          "lock"
+        ],
+        "proactive_writeback_allowed": true,
+        "thp_backing_ratio_min_active_window": 0.6
+      },
+      "defaults": {
+        "append_mode": "direct",
+        "append_thread_rt_priority": 50,
+        "barrier_thread_rt_priority": 40,
+        "normalize_into_segment": true,
+        "streaming_store_cutoff_bytes": 12288,
+        "streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "commit_max_records": 4096,
+        "commit_max_bytes": 0,
+        "commit_max_delay_us": 0,
+        "replay_admission_max_delay_us": 250,
+        "replay_admission_max_pending_records": 8192,
+        "replay_admission_max_pending_bytes": 16777216,
+        "replay_admission_min_range_records": 4096,
+        "replay_admission_blocks_per_sec_max": 500,
+        "replay_index_checkpoint_interval_bytes": 67108864,
+        "replay_index_checkpoint_interval_s": 1,
+        "replay_index_checkpoint_required": true,
+        "replay_recovery_scan_bytes_max": 268435456,
+        "scan_io_backend": "mmap_prefault",
+        "publisher_replay_read_budget_bytes_per_sec": 0,
+        "tuning_enabled": true,
+        "tuning_max_runtime_s": 30,
+        "adaptive_sealing_enabled": true,
+        "pretouch_adaptive_enabled": false,
+        "pretouch_cpu_budget_pct": 0,
+        "proactive_writeback_enabled": true,
+        "proactive_writeback_stride_bytes": 16777216,
+        "proactive_writeback_window_bytes": 4194304,
+        "writeback_max_bytes_per_sec": 536870912,
+        "proactive_writeback_adaptive_enabled": true,
+        "proactive_writeback_stride_bytes_min": 4194304,
+        "proactive_writeback_stride_bytes_max": 33554432,
+        "proactive_writeback_window_bytes_min": 1048576,
+        "proactive_writeback_window_bytes_max": 8388608,
+        "writeback_max_bytes_per_sec_min": 134217728,
+        "writeback_max_bytes_per_sec_max": 2147483648,
+        "max_uncommitted_bytes_min": 16777216,
+        "max_uncommitted_bytes_max": 268435456,
+        "durability_max_delay_us_min": 500,
+        "durability_max_delay_us_max": 8000,
+        "barrier_coordinator_enabled": true,
+        "barrier_coordinator_max_in_flight": 2,
+        "barrier_coordinator_max_in_flight_min": 1,
+        "barrier_coordinator_max_in_flight_max": 4,
+        "barrier_epoch_us": 100,
+        "barrier_epoch_us_min": 25,
+        "barrier_epoch_us_max": 250,
+        "barrier_epoch_max_bytes": 16777216,
+        "background_agent_mode": "dedicated_threads",
+        "background_agent_pool_size": 1,
+        "segment_manifest_enabled": true,
+        "scrub_ledger_enabled": true,
+        "scrub_ledger_fsync_interval_s": 5,
+        "scrub_ledger_fsync_segments": 1,
+        "prepared_segments_dynamic_enabled": true,
+        "prepared_segments_max": 8,
+        "roll_guard_bytes_min": 134217728,
+        "roll_guard_bytes_max": 536870912,
+        "roll_guard_safety_factor": 2.0,
+        "cache_hot_window_bytes": 536870912,
+        "cache_drop_batch_bytes": 16777216,
+        "cache_drop_min_interval_ms": 50,
+        "pinned_hot_window_bytes_candidate": 536870912,
+        "pinned_hot_window_bytes_raw": 134217728,
+        "raw_cache_hot_window_bytes": 134217728,
+        "raw_post_commit_fadvise_dontneed_bytes": 134217728,
+        "disk_budget_pause_free_bytes": 0,
+        "disk_budget_reserve_free_bytes": 5368709120,
+        "disk_budget_reserve_file_enabled": true,
+        "disk_budget_critical_free_bytes": 536870912,
+        "disk_budget_check_interval_s": 5,
+        "retention_target_s": 172800,
+        "retention_safety_factor": 1.1,
+        "raw_streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "raw_streaming_store_cutoff_bytes": 12288,
+        "timer_slack_ns": 1,
+        "barrier_backend": "io_uring",
+        "sqpoll_keepalive_us": 200,
+        "sqpoll_cpu_budget_ratio_max": 0.05,
+        "append_minor_faults_per_sec_max": 0
+      },
+      "storage_layout": {
+        "requires_distinct_filesystems": true,
+        "tier_groups": [
+          {
+            "filesystem_role": "FS_RAW",
+            "tiers": [
+              "raw"
+            ]
+          },
+          {
+            "filesystem_role": "FS_BASE",
+            "tiers": [
+              "candidate",
+              "quarantine"
+            ]
+          }
+        ]
+      },
+      "nvme_power_policy_required": {
+        "max_latency_us": 0,
+        "policy_hint": "nvme_core.default_ps_max_latency_us=0"
+      },
+      "cpu_latency_policy_required": {
+        "governor_required": "performance",
+        "pm_qos_cpu_dma_latency_us_max": 0,
+        "policy_hint": "Set cpufreq governor to performance and hold /dev/cpu_dma_latency at 0."
+      },
+      "os_noise_gates": {
+        "timerlat_p99_us_max": 50,
+        "timerlat_max_us_max": 200,
+        "osnoise_p99_us_max": 50,
+        "osnoise_max_us_max": 200
+      },
+      "userspace_env_forbidden": [
+        "LD_PRELOAD",
+        "GLIBC_TUNABLES",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "LD_DEBUG",
+        "LD_HWCAP_MASK",
+        "LD_ASSUME_KERNEL",
+        "MALLOC_ARENA_MAX",
+        "MALLOC_TRIM_THRESHOLD_",
+        "MALLOC_MMAP_THRESHOLD_"
+      ],
+      "sysfs_required": {
+        "/sys/kernel/mm/ksm/run": "0"
+      }
+    },
+    {
+      "cert_profile_id": "linux-ubuntu-22.04-shared-ssd-v21",
+      "os": {
+        "family": "linux",
+        "version": "ubuntu-22.04"
+      },
+      "filesystem": {
+        "type": "ext4",
+        "features_required": [
+          "fast_commit"
+        ],
+        "mount_options_required": [
+          "noatime",
+          "nodiratime",
+          "data=ordered",
+          "journal_async_commit",
+          "journal_ioprio=0",
+          "max_batch_time=0",
+          "min_batch_time=0"
+        ],
+        "mount_options_forbidden": [
+          "discard",
+          "nobarrier",
+          "data=writeback"
+        ]
+      },
+      "storage": {
+        "class": "ssd",
+        "notes": "Shared vCPU commodity SSD hosts with variable scheduling latency."
+      },
+      "cpu": {
+        "requires_crc32c": true
+      },
+      "barrier_thresholds": {
+        "sync_p99_us_max": 30000,
+        "commit_cycle_p99_us_max": 45000
+      },
+      "performance_gates": {
+        "p99_commit_latency_us_max": 45000,
+        "p99_99_commit_latency_us_max": 90000,
+        "max_writer_hold_us_max": 5000,
+        "ratio_gates_enabled": false,
+        "R50_max": 4.0,
+        "R99_max": 8.0,
+        "Rc99_max": 4.0
+      },
+      "storage_key_requires_barrier_coordination": true,
+      "host_class": "shared_vcpu",
+      "visibility_seal_p99_us_target": 300,
+      "hugepage_policy": "disabled",
+      "write_profiles_allowed": [
+        "mmap_shared_async"
+      ],
+      "mmap_shared_async": {
+        "pretouch_policy": "required",
+        "pretouch_modes_allowed": [
+          "populate",
+          "touch"
+        ],
+        "proactive_writeback_allowed": true
+      },
+      "defaults": {
+        "append_mode": "direct",
+        "normalize_into_segment": true,
+        "streaming_store_cutoff_bytes": 0,
+        "raw_streaming_store_cutoff_bytes": 0,
+        "raw_streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "commit_max_records": 2048,
+        "commit_max_bytes": 0,
+        "commit_max_delay_us": 0,
+        "replay_admission_max_delay_us": 1500,
+        "replay_admission_max_pending_records": 4096,
+        "replay_admission_max_pending_bytes": 67108864,
+        "replay_admission_min_range_records": 2048,
+        "replay_admission_blocks_per_sec_max": 500,
+        "replay_index_checkpoint_interval_bytes": 67108864,
+        "replay_index_checkpoint_interval_s": 1,
+        "replay_index_checkpoint_required": true,
+        "replay_recovery_scan_bytes_max": 268435456,
+        "scan_io_backend": "mmap_prefault",
+        "publisher_replay_read_budget_bytes_per_sec": 0,
+        "tuning_enabled": true,
+        "tuning_max_runtime_s": 30,
+        "adaptive_sealing_enabled": true,
+        "steal_ratio_threshold": 0.02,
+        "cpu_pressure_some_avg10_threshold": 0.2,
+        "cpu_pressure_full_avg10_threshold": 0.05,
+        "cpu_throttle_ratio_full_threshold": 0.05,
+        "background_io_dirty_bytes_threshold": 268435456,
+        "background_io_throttle_ratio_threshold": 0.05,
+        "pretouch_adaptive_enabled": false,
+        "pretouch_cpu_budget_pct": 0,
+        "proactive_writeback_enabled": true,
+        "proactive_writeback_stride_bytes": 8388608,
+        "proactive_writeback_window_bytes": 2097152,
+        "writeback_max_bytes_per_sec": 67108864,
+        "proactive_writeback_adaptive_enabled": true,
+        "proactive_writeback_stride_bytes_min": 4194304,
+        "proactive_writeback_stride_bytes_max": 16777216,
+        "proactive_writeback_window_bytes_min": 1048576,
+        "proactive_writeback_window_bytes_max": 4194304,
+        "writeback_max_bytes_per_sec_min": 16777216,
+        "writeback_max_bytes_per_sec_max": 268435456,
+        "durability_batching_adaptive_enabled": true,
+        "max_uncommitted_bytes_min": 16777216,
+        "max_uncommitted_bytes_max": 268435456,
+        "durability_max_delay_us_min": 5000,
+        "durability_max_delay_us_max": 100000,
+        "barrier_coordinator_enabled": true,
+        "barrier_coordinator_max_in_flight": 1,
+        "barrier_coordinator_max_in_flight_min": 1,
+        "barrier_coordinator_max_in_flight_max": 1,
+        "barrier_epoch_us": 1000,
+        "barrier_epoch_us_min": 200,
+        "barrier_epoch_us_max": 2000,
+        "barrier_epoch_max_bytes": 8388608,
+        "background_agent_mode": "agent_runner",
+        "background_agent_pool_size": 1,
+        "segment_manifest_enabled": true,
+        "scrub_ledger_enabled": true,
+        "scrub_ledger_fsync_interval_s": 5,
+        "scrub_ledger_fsync_segments": 1,
+        "prepared_segments_dynamic_enabled": true,
+        "prepared_segments_max": 4,
+        "roll_guard_bytes_min": 268435456,
+        "roll_guard_bytes_max": 536870912,
+        "roll_guard_safety_factor": 3.0,
+        "cache_hot_window_bytes": 134217728,
+        "cache_drop_batch_bytes": 16777216,
+        "cache_drop_min_interval_ms": 50,
+        "pinned_hot_window_bytes_candidate": 0,
+        "pinned_hot_window_bytes_raw": 0,
+        "raw_cache_hot_window_bytes": 67108864,
+        "raw_post_commit_fadvise_dontneed_bytes": 67108864,
+        "disk_budget_pause_free_bytes": 0,
+        "disk_budget_reserve_free_bytes": 5368709120,
+        "disk_budget_reserve_file_enabled": true,
+        "disk_budget_critical_free_bytes": 536870912,
+        "disk_budget_check_interval_s": 5,
+        "retention_target_s": 172800,
+        "retention_safety_factor": 1.1,
+        "timer_slack_ns": 1,
+        "barrier_backend": "syscall",
+        "append_minor_faults_per_sec_max": 1,
+        "io_pressure_some_avg10_threshold": 0.2,
+        "io_pressure_full_avg10_threshold": 0.05
+      },
+      "storage_layout": {
+        "requires_distinct_filesystems": false,
+        "tier_groups": [
+          {
+            "filesystem_role": "FS_DEFAULT",
+            "tiers": [
+              "raw",
+              "candidate",
+              "quarantine"
+            ]
+          }
+        ]
+      },
+      "crc32c_throughput_gbps_min": {
+        "tiny": 2,
+        "small": 4,
+        "medium": 8,
+        "large": 12
+      },
+      "userspace_env_forbidden": [
+        "LD_PRELOAD",
+        "GLIBC_TUNABLES",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "LD_DEBUG",
+        "LD_HWCAP_MASK",
+        "LD_ASSUME_KERNEL",
+        "MALLOC_ARENA_MAX",
+        "MALLOC_TRIM_THRESHOLD_",
+        "MALLOC_MMAP_THRESHOLD_"
+      ]
+    },
+    {
+      "cert_profile_id": "windows-2022-ntfs-ssd-v21",
+      "os": {
+        "family": "windows",
+        "version": "windows-server-2022"
+      },
+      "filesystem": {
+        "type": "ntfs",
+        "mount_options_required": [],
+        "mount_options_forbidden": []
+      },
+      "storage": {
+        "class": "ssd",
+        "notes": "Windows Server 2022 on local SSD storage."
+      },
+      "cpu": {
+        "requires_crc32c": true
+      },
+      "barrier_thresholds": {
+        "sync_p99_us_max": 15000,
+        "commit_cycle_p99_us_max": 22000
+      },
+      "performance_gates": {
+        "l_cc_p99_ns_max": 300,
+        "p99_commit_latency_us_max": 22000,
+        "p99_99_commit_latency_us_max": 44000,
+        "max_writer_hold_us_max": 3000,
+        "ratio_gates_enabled": false,
+        "R50_max": 4.0,
+        "R99_max": 8.0,
+        "Rc99_max": 4.0
+      },
+      "storage_key_requires_barrier_coordination": false,
+      "host_class": "bare_metal",
+      "visibility_seal_p99_us_target": 150,
+      "hugepage_policy": "disabled",
+      "write_profiles_allowed": [
+        "mmap_shared_async"
+      ],
+      "mmap_shared_async": {
+        "pretouch_policy": "required",
+        "pretouch_modes_allowed": [
+          "prefetch",
+          "touch"
+        ],
+        "proactive_writeback_allowed": false
+      },
+      "defaults": {
+        "append_mode": "direct",
+        "normalize_into_segment": true,
+        "streaming_store_cutoff_bytes": 0,
+        "raw_streaming_store_cutoff_bytes": 0,
+        "raw_streaming_store_cutoff_candidates_bytes": [
+          4096,
+          8192,
+          12288,
+          16384,
+          24576
+        ],
+        "commit_max_records": 1024,
+        "commit_max_bytes": 0,
+        "commit_max_delay_us": 0,
+        "replay_admission_max_delay_us": 250,
+        "replay_admission_max_pending_records": 8192,
+        "replay_admission_max_pending_bytes": 16777216,
+        "replay_admission_min_range_records": 1024,
+        "replay_admission_blocks_per_sec_max": 500,
+        "replay_index_checkpoint_interval_bytes": 67108864,
+        "replay_index_checkpoint_interval_s": 1,
+        "replay_index_checkpoint_required": true,
+        "replay_recovery_scan_bytes_max": 268435456,
+        "scan_io_backend": "mmap_prefault",
+        "publisher_replay_read_budget_bytes_per_sec": 0,
+        "tuning_enabled": true,
+        "tuning_max_runtime_s": 30,
+        "adaptive_sealing_enabled": false,
+        "pretouch_adaptive_enabled": false,
+        "pretouch_cpu_budget_pct": 0,
+        "proactive_writeback_enabled": false,
+        "max_uncommitted_bytes_min": 16777216,
+        "max_uncommitted_bytes_max": 268435456,
+        "durability_max_delay_us_min": 500,
+        "durability_max_delay_us_max": 22000,
+        "barrier_coordinator_enabled": false,
+        "barrier_coordinator_max_in_flight": 1,
+        "barrier_coordinator_max_in_flight_min": 1,
+        "barrier_coordinator_max_in_flight_max": 1,
+        "background_agent_mode": "dedicated_threads",
+        "background_agent_pool_size": 1,
+        "segment_manifest_enabled": true,
+        "scrub_ledger_enabled": true,
+        "scrub_ledger_fsync_interval_s": 5,
+        "scrub_ledger_fsync_segments": 1,
+        "prepared_segments_dynamic_enabled": true,
+        "prepared_segments_max": 4,
+        "roll_guard_bytes_min": 268435456,
+        "roll_guard_bytes_max": 536870912,
+        "roll_guard_safety_factor": 2.0,
+        "cache_hot_window_bytes": 0,
+        "cache_drop_batch_bytes": 16777216,
+        "cache_drop_min_interval_ms": 50,
+        "pinned_hot_window_bytes_candidate": 33554432,
+        "pinned_hot_window_bytes_raw": 16777216,
+        "raw_cache_hot_window_bytes": 0,
+        "raw_post_commit_fadvise_dontneed_bytes": 0,
+        "disk_budget_pause_free_bytes": 0,
+        "disk_budget_reserve_free_bytes": 5368709120,
+        "disk_budget_reserve_file_enabled": true,
+        "disk_budget_critical_free_bytes": 536870912,
+        "disk_budget_check_interval_s": 5,
+        "retention_target_s": 172800,
+        "retention_safety_factor": 1.1,
+        "barrier_backend": "syscall",
+        "append_minor_faults_per_sec_max": 0
+      },
+      "storage_layout": {
+        "requires_distinct_filesystems": false,
+        "tier_groups": [
+          {
+            "filesystem_role": "FS_DEFAULT",
+            "tiers": [
+              "raw",
+              "candidate",
+              "quarantine"
+            ]
+          }
+        ]
+      },
+      "crc32c_throughput_gbps_min": {
+        "tiny": 2,
+        "small": 4,
+        "medium": 8,
+        "large": 12
+      }
+    }
+  ]
+}

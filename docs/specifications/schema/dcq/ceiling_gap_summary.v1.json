@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ceiling_gap_summary.v1.json",
+  "title": "DCQ ceiling gap summary v1",
+  "type": "object",
+  "required": [
+    "class_fractions",
+    "worst_seconds",
+    "total_seconds"
+  ],
+  "properties": {
+    "class_fractions": {
+      "type": "object",
+      "required": [
+        "scheduler_bound",
+        "cacheline_bound",
+        "disk_bound",
+        "pagefault_bound",
+        "io_uring_misconfig",
+        "unknown"
+      ],
+      "properties": {
+        "scheduler_bound": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cacheline_bound": {
+          "type": "number",
+          "minimum": 0
+        },
+        "disk_bound": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pagefault_bound": {
+          "type": "number",
+          "minimum": 0
+        },
+        "io_uring_misconfig": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "worst_seconds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ts_ns",
+          "commit_latency_p99_99_us",
+          "ceiling_gap_class"
+        ],
+        "properties": {
+          "ts_ns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commit_latency_p99_99_us": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ceiling_gap_class": {
+            "type": "string"
+          },
+          "bundle_snapshot": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "total_seconds": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

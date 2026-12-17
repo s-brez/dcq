@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tuning_report.v1.json",
+  "title": "DCQ tuning report v1",
+  "type": "object",
+  "required": [
+    "cert_profile_id",
+    "cert_profile_digest",
+    "profiles_file_digest",
+    "cpu_model",
+    "cpu_cache_sizes",
+    "kernel_release",
+    "filesystem_type",
+    "mount_options",
+    "ext4_fast_commit_enabled",
+    "nvme_power_policy_effective",
+    "cpu_microcode_version",
+    "effective_block_layer_params",
+    "cgroup_cpu_max",
+    "cgroup_cpu_stat",
+    "cgroup_cpu_pressure",
+    "cgroup_io_max",
+    "cgroup_io_stat",
+    "cgroup_io_pressure",
+    "cpu_signals_unavailable",
+    "barrier_backend",
+    "io_uring_setup_flags_effective",
+    "io_uring_supported_optional_flags",
+    "io_uring_enabled_flags_effective",
+    "io_uring_opcode_availability",
+    "io_uring_latency_histograms",
+    "fixed_file_registration_supported",
+    "timer_slack_ns",
+    "seal_controller_mode",
+    "roll_guard_bytes_effective",
+    "roll_guard_bytes_min",
+    "roll_guard_bytes_max",
+    "roll_guard_safety_factor",
+    "segment_prepare_p99_us",
+    "pinned_hot_window_bytes_candidate",
+    "pinned_hot_window_bytes_raw",
+    "selected_parameters",
+    "crc_kernel_selected",
+    "crc_kernel_throughput",
+    "writeback_lag_bytes_at_barrier_issue",
+    "tuning_repetitions",
+    "tuning_warmup_observations",
+    "tuning_min_observations",
+    "tuning_noise_mad_ratio",
+    "tuning_noise_threshold_ratio",
+    "tuning_noise_exceeded",
+    "tuning_tiebreaker_reason",
+    "under_load_cpu_on_ms",
+    "under_load_cpu_off_ms",
+    "under_load_io_rate_bytes_per_sec",
+    "under_load_io_write_bytes",
+    "under_load_io_fsync_interval_ms",
+    "l_sys_distributions",
+    "l_fsync_percentiles",
+    "b_disk_seq_bytes_per_sec",
+    "latency_distributions",
+    "ratio_visibility_r50",
+    "ratio_visibility_r99",
+    "ratio_commit_rc99",
+    "barrier_bytes_during_flush",
+    "barrier_bytes_trace_unavailable",
+    "wake_to_run_q50_us",
+    "wake_to_run_q90_us",
+    "wake_to_run_q99_us",
+    "waitpkg_effective",
+    "barrier_coordinator_max_in_flight",
+    "barrier_concurrency_probe",
+    "scheduler_signal_blind",
+    "commit_max_delay_us_resolved",
+    "commit_max_records_resolved",
+    "max_uncommitted_bytes_resolved",
+    "durability_max_delay_us_resolved",
+    "steal_ratio_threshold",
+    "steal_ratio_ts",
+    "dbn_normalization_kernel",
+    "dbn_kernel_identity_hash",
+    "dbn_kernel_pack_id",
+    "dbn_kernel_pack_inputs",
+    "shared_vcpu_decision_trace",
+    "streaming_store_cutoff_bytes",
+    "streaming_store_cutoff_candidates_bytes",
+    "raw_streaming_store_cutoff_bytes",
+    "raw_streaming_store_cutoff_candidates_bytes",
+    "raw_post_commit_fadvise_dontneed_bytes",
+    "raw_cache_hot_window_bytes"
+  ],
+  "properties": {
+    "cert_profile_id": {
+      "type": "string"
+    },
+    "cert_profile_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profiles_file_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cpu_model": {
+      "type": "string"
+    },
+    "cpu_cache_sizes": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "kernel_release": {
+      "type": "string"
+    },
+    "filesystem_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mount_options": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "ext4_fast_commit_enabled": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "nvme_power_policy_effective": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cpu_microcode_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "effective_block_layer_params": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_cpu_max": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_cpu_stat": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_cpu_pressure": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_io_max": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_io_stat": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cgroup_io_pressure": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "cpu_signals_unavailable": {
+      "type": "boolean"
+    },
+    "barrier_backend": {
+      "type": "string"
+    },
+    "io_uring_setup_flags_effective": {
+      "type": [
+        "object",
+        "array",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "io_uring_supported_optional_flags": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "io_uring_enabled_flags_effective": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "io_uring_opcode_availability": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "io_uring_latency_histograms": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "fixed_file_registration_supported": {
+      "type": "boolean"
+    },
+    "timer_slack_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "seal_controller_mode": {
+      "type": "string"
+    },
+    "roll_guard_bytes_effective": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "roll_guard_bytes_min": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "roll_guard_bytes_max": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "roll_guard_safety_factor": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "segment_prepare_p99_us": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "pinned_hot_window_bytes_candidate": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "pinned_hot_window_bytes_raw": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "selected_parameters": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "crc_kernel_selected": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "crc_kernel_throughput": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "writeback_lag_bytes_at_barrier_issue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "tuning_repetitions": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tuning_warmup_observations": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tuning_min_observations": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tuning_noise_mad_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tuning_noise_threshold_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tuning_noise_exceeded": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "tuning_tiebreaker_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "under_load_cpu_on_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "under_load_cpu_off_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "under_load_io_rate_bytes_per_sec": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "under_load_io_write_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "under_load_io_fsync_interval_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "l_sys_distributions": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "l_fsync_percentiles": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "b_disk_seq_bytes_per_sec": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "latency_distributions": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "ratio_visibility_r50": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ratio_visibility_r99": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ratio_commit_rc99": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "barrier_bytes_during_flush": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "barrier_bytes_trace_unavailable": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "wake_to_run_q50_us": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "wake_to_run_q90_us": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "wake_to_run_q99_us": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "waitpkg_effective": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "barrier_coordinator_max_in_flight": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "barrier_concurrency_probe": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "scheduler_signal_blind": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "commit_max_delay_us_resolved": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "commit_max_records_resolved": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "max_uncommitted_bytes_resolved": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "durability_max_delay_us_resolved": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "steal_ratio_threshold": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "steal_ratio_ts": {
+      "type": [
+        "array",
+        "object",
+        "null"
+      ]
+    },
+    "dbn_normalization_kernel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dbn_kernel_identity_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dbn_kernel_pack_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dbn_kernel_pack_inputs": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "shared_vcpu_decision_trace": {
+      "type": [
+        "array",
+        "object",
+        "null"
+      ]
+    },
+    "streaming_store_cutoff_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "streaming_store_cutoff_candidates_bytes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "integer"
+      }
+    },
+    "raw_streaming_store_cutoff_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "raw_streaming_store_cutoff_candidates_bytes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "integer"
+      }
+    },
+    "raw_post_commit_fadvise_dontneed_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "raw_cache_hot_window_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

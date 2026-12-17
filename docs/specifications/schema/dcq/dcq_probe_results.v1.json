@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dcq_probe_results.v1.json",
+  "title": "DCQ probe results v1",
+  "type": "object",
+  "required": [
+    "probe_contract_version",
+    "probe_set_id",
+    "probes"
+  ],
+  "properties": {
+    "probe_contract_version": {
+      "type": "string"
+    },
+    "probe_set_id": {
+      "type": "string"
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "probe_id",
+          "inputs",
+          "status",
+          "observed_value",
+          "expected_value",
+          "not_certified_code"
+        ],
+        "properties": {
+          "probe_id": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": [
+              "object",
+              "array",
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unavailable",
+              "skipped"
+            ]
+          },
+          "observed_value": {},
+          "expected_value": {},
+          "not_certified_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "observed_at_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

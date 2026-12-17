@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "io_uring_taskwork_summary.v1.json",
+  "title": "DCQ io_uring taskwork summary v1",
+  "type": "object",
+  "required": [
+    "observed_at_ns",
+    "taskwork_events_total",
+    "taskwork_events_cross_thread_total"
+  ],
+  "properties": {
+    "observed_at_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "taskwork_events_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "taskwork_events_cross_thread_total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

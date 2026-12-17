@@ -1,0 +1,13 @@
+[package]
+name = "fail"
+version = "0.5.1"
+edition = "2021"
+publish = false
+
+[features]
+default = []
+failpoints = []
+
+[lib]
+name = "fail"
+path = "src/lib.rs"

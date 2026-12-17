@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dcq_tuning_lock.v1.json",
+  "title": "DCQ tuning lockfile v1",
+  "type": "object",
+  "required": [
+    "cert_profile_id",
+    "cert_profile_digest",
+    "profiles_file_digest",
+    "host_signature_hash",
+    "resolved_settings",
+    "objective_metrics",
+    "under_load_pass",
+    "waitpkg_effective",
+    "wake_to_run_q99_us",
+    "flush_floor_p99_us",
+    "ratio_commit_rc99",
+    "rejection_reasons",
+    "tuning_plan_digest",
+    "tuning_evaluations_total",
+    "dbn_normalization_kernel",
+    "dbn_kernel_identity_hash",
+    "effective_block_layer_params"
+  ],
+  "properties": {
+    "cert_profile_id": {
+      "type": "string"
+    },
+    "cert_profile_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profiles_file_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "host_signature_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "resolved_settings": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "objective_metrics": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "under_load_pass": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "waitpkg_effective": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "wake_to_run_q99_us": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "flush_floor_p99_us": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ratio_commit_rc99": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rejection_reasons": {
+      "type": [
+        "array",
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "tuning_plan_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tuning_evaluations_total": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "dbn_normalization_kernel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dbn_kernel_identity_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "effective_block_layer_params": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

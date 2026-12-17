@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dcq_env_signature.v1.json",
+  "title": "DCQ environment signature v1",
+  "type": "object",
+  "required": [
+    "libc_family",
+    "libc_version",
+    "nvme_core_default_ps_max_latency_us",
+    "nvme_power_policy_effective",
+    "signal_availability",
+    "block_write_cache_mode"
+  ],
+  "properties": {
+    "libc_family": {
+      "type": "string"
+    },
+    "libc_version": {
+      "type": "string"
+    },
+    "ld_so_build_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "userspace_env_forbidden": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "nvme_core_default_ps_max_latency_us": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "nvme_power_policy_effective": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "signal_availability": {
+      "type": "object",
+      "required": [
+        "psi_cpu",
+        "psi_io",
+        "cgroup_v2",
+        "cpu_max",
+        "cpu_stat"
+      ],
+      "properties": {
+        "psi_cpu": {
+          "type": "boolean"
+        },
+        "psi_io": {
+          "type": "boolean"
+        },
+        "cgroup_v2": {
+          "type": "boolean"
+        },
+        "cpu_max": {
+          "type": "boolean"
+        },
+        "cpu_stat": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "block_write_cache_mode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "block_flush_fua_supported": {
+      "type": "boolean"
+    },
+    "block_flush_signals_unavailable": {
+      "type": "boolean"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "block_flush_fua_supported"
+      ]
+    },
+    {
+      "required": [
+        "block_flush_signals_unavailable"
+      ],
+      "properties": {
+        "block_flush_signals_unavailable": {
+          "const": true
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

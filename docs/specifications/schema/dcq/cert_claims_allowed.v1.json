@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cert_claims_allowed.v1.json",
+  "title": "DCQ cert claims allowed v1",
+  "type": "object",
+  "required": [
+    "dcq_cert_claims_allowed"
+  ],
+  "properties": {
+    "dcq_cert_claims_allowed": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

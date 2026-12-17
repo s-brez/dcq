@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "benchmark_stability.v1.json",
+  "title": "DCQ benchmark stability report v1",
+  "type": "object",
+  "required": [
+    "warmup_seconds",
+    "measurement_window_seconds",
+    "generator_rate_per_sec",
+    "benchmark_runs"
+  ],
+  "properties": {
+    "warmup_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "measurement_window_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generator_rate_per_sec": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "benchmark_runs": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "p99_us",
+          "p99_99_us",
+          "measurement_seconds",
+          "generator_duration_seconds"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "p99_us": {
+            "type": "number",
+            "minimum": 0
+          },
+          "p99_99_us": {
+            "type": "number",
+            "minimum": 0
+          },
+          "measurement_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generator_duration_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "host_class": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "p99_variation_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p99_99_variation_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p99_99_cov": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

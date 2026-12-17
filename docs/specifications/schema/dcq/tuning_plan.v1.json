@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tuning_plan.v1.json",
+  "title": "DCQ tuning plan v1",
+  "type": "object",
+  "required": [
+    "sweep_order",
+    "candidate_sets",
+    "tuning_repetitions",
+    "tuning_warmup_observations",
+    "tuning_min_observations",
+    "evaluation_budget_max",
+    "tiebreak_order"
+  ],
+  "properties": {
+    "sweep_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "candidate_sets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {}
+      }
+    },
+    "tuning_repetitions": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tuning_warmup_observations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tuning_min_observations": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "evaluation_budget_max": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tiebreak_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deterministic": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

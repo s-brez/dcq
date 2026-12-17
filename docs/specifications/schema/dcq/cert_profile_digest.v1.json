@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cert_profile_digest.v1.json",
+  "title": "DCQ cert profile digest v1",
+  "type": "object",
+  "required": [
+    "cert_profile_id",
+    "digest_sha256"
+  ],
+  "properties": {
+    "cert_profile_id": {
+      "type": "string"
+    },
+    "digest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "probes_required": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "observed_at_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

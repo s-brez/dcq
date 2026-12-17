@@ -1,0 +1,10 @@
+[package]
+name = "dcq-hot-metrics"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "dcq_hot_metrics"
+path = "src/lib.rs"
+

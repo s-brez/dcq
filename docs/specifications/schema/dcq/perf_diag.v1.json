@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "perf_diag.v1.json",
+  "title": "DCQ perf diag bundle manifest v1",
+  "type": "object",
+  "required": [
+    "bundle_sha256",
+    "generated_at_ns",
+    "files",
+    "perf_c2c_included",
+    "cargo_asm_included",
+    "cargo_llvm_lines_included",
+    "perf_stat_included",
+    "cargo_asm_hot_functions",
+    "cargo_llvm_lines_hot_functions",
+    "perf_stat_counters",
+    "perf_stat_workload_command"
+  ],
+  "properties": {
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "generated_at_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "perf_c2c_included": {
+      "type": "boolean"
+    },
+    "cargo_asm_included": {
+      "type": "boolean"
+    },
+    "cargo_llvm_lines_included": {
+      "type": "boolean"
+    },
+    "perf_stat_included": {
+      "type": "boolean"
+    },
+    "cargo_asm_hot_functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "cargo_llvm_lines_hot_functions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "perf_stat_counters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "perf_stat_workload_command": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": true
+}

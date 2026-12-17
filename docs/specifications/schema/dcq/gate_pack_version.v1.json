@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gate_pack_version.v1.json",
+  "title": "DCQ gate pack version v1",
+  "type": "object",
+  "required": [
+    "gate_pack_digest_sha256",
+    "cert_profile_id",
+    "cert_version",
+    "probe_contract_version",
+    "probe_set_id"
+  ],
+  "properties": {
+    "gate_pack_digest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cert_profile_id": {
+      "type": "string"
+    },
+    "cert_version": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "probe_contract_version": {
+      "type": "string"
+    },
+    "probe_set_id": {
+      "type": "string"
+    },
+    "gate_definitions_digest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "probe_list_digest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "additionalProperties": true
+}

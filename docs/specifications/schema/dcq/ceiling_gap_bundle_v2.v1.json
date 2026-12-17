@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ceiling_gap_bundle_v2.v1.json",
+  "title": "DCQ ceiling gap bundle v2 entry v1",
+  "type": "object",
+  "required": [
+    "ts_ns",
+    "commit_latency_p50_us",
+    "commit_latency_p99_us",
+    "commit_latency_p99_9_us",
+    "commit_latency_p99_99_us",
+    "dcq_cpu_steal_ratio",
+    "dcq_cpu_throttle_ratio",
+    "l_cc_p99_ns",
+    "ratio_commit_rc99",
+    "flush_floor_p99_us",
+    "writeback_lag_bytes_at_barrier_issue_p99",
+    "append_minor_faults_delta",
+    "cert_state",
+    "dcq_cpu_signals_unavailable",
+    "dcq_cert_claims_allowed",
+    "ceiling_gap_class"
+  ],
+  "properties": {
+    "ts_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "commit_latency_p50_us": {
+      "type": "number",
+      "minimum": 0
+    },
+    "commit_latency_p99_us": {
+      "type": "number",
+      "minimum": 0
+    },
+    "commit_latency_p99_9_us": {
+      "type": "number",
+      "minimum": 0
+    },
+    "commit_latency_p99_99_us": {
+      "type": "number",
+      "minimum": 0
+    },
+    "dcq_cpu_steal_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "dcq_cpu_throttle_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "l_cc_p99_ns": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ratio_commit_rc99": {
+      "type": "number",
+      "minimum": 0
+    },
+    "flush_floor_p99_us": {
+      "type": "number",
+      "minimum": 0
+    },
+    "writeback_lag_bytes_at_barrier_issue_p99": {
+      "type": "number",
+      "minimum": 0
+    },
+    "append_minor_faults_delta": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cert_state": {
+      "type": "string",
+      "enum": [
+        "certified",
+        "degraded",
+        "non_certified"
+      ]
+    },
+    "dcq_cpu_signals_unavailable": {
+      "type": "boolean"
+    },
+    "dcq_cert_claims_allowed": {
+      "type": "boolean"
+    },
+    "ceiling_gap_class": {
+      "type": "string",
+      "enum": [
+        "scheduler_bound",
+        "cacheline_bound",
+        "disk_bound",
+        "pagefault_bound",
+        "io_uring_misconfig",
+        "unknown"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vm_writeback_ts.v1.json",
+  "title": "DCQ VM writeback time series entry v1",
+  "type": "object",
+  "required": [
+    "ts_ns",
+    "vmstat_dirty",
+    "vmstat_writeback",
+    "meminfo_dirty_kb",
+    "meminfo_writeback_kb",
+    "dirty_ratio",
+    "dirty_background_ratio"
+  ],
+  "properties": {
+    "ts_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "vmstat_dirty": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "vmstat_writeback": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meminfo_dirty_kb": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meminfo_writeback_kb": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dirty_ratio": {
+      "type": "number",
+      "minimum": 0
+    },
+    "dirty_background_ratio": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

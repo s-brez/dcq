@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tuning_surface_schema.v1.json",
+  "title": "DCQ tuning surface schema v1",
+  "type": "object",
+  "required": [
+    "knobs",
+    "objective_metrics"
+  ],
+  "properties": {
+    "knobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "default",
+          "objective_class",
+          "plane",
+          "measurement_hook"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "u64",
+              "i64",
+              "f64",
+              "bool",
+              "enum",
+              "string"
+            ]
+          },
+          "default": {},
+          "certified_bounds": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": [
+                  "number",
+                  "integer"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "integer"
+                ]
+              },
+              "allowed": {
+                "type": "array",
+                "items": {}
+              }
+            },
+            "additionalProperties": true
+          },
+          "dependency_rules": {
+            "type": [
+              "object",
+              "array",
+              "null"
+            ]
+          },
+          "objective_class": {
+            "type": "string",
+            "enum": [
+              "visibility_latency_primary",
+              "durability_latency_primary",
+              "throughput_secondary"
+            ]
+          },
+          "plane": {
+            "type": "string",
+            "enum": [
+              "visibility",
+              "durability",
+              "throughput"
+            ]
+          },
+          "measurement_hook": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "candidate_set": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "seal_controller_mode"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "read_only",
+                "default"
+              ],
+              "properties": {
+                "read_only": {
+                  "const": true
+                },
+                "default": {
+                  "const": "seal_by_flag"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "streaming_store_cutoff_bytes"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "candidate_set"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "raw_streaming_store_cutoff_bytes"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "candidate_set"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "objective_metrics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

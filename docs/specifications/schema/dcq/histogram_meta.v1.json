@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "histogram_meta.v1.json",
+  "title": "DCQ histogram metadata v1",
+  "type": "object",
+  "required": [
+    "expected_interval",
+    "encoding",
+    "window_start_ns",
+    "window_end_ns",
+    "co_correction_applied"
+  ],
+  "properties": {
+    "expected_interval": {
+      "type": "number",
+      "minimum": 0
+    },
+    "encoding": {
+      "type": "string"
+    },
+    "window_start_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "window_end_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "co_correction_applied": {
+      "type": "boolean"
+    },
+    "histogram_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

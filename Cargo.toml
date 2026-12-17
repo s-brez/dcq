@@ -1,0 +1,45 @@
+[workspace]
+members = ["src/dcq", "src/hot-metrics", "src/dcq/fail_stub", "tools/dcq-harness"]
+resolver = "2"
+
+[workspace.dependencies]
+sha2 = { version = "0.10" }
+
+[profile.test]
+opt-level = 0
+debug = 1
+codegen-units = 256
+incremental = true
+lto = false
+
+[profile.test.package.sha2]
+opt-level = 3
+
+[profile.test.package.blake3]
+opt-level = 3
+
+[profile.test.package.dcq]
+opt-level = 2
+
+[profile.fast-test]
+inherits = "test"
+opt-level = 0
+debug = 1
+codegen-units = 256
+incremental = true
+lto = false
+
+[profile.fast-test.package.sha2]
+opt-level = 3
+
+[profile.fast-test.package.blake3]
+opt-level = 3
+
+[profile.fast-test.package.dcq]
+opt-level = 2
+
+[profile.deployment]
+inherits = "release"
+debug = 0
+strip = "symbols"
+incremental = false

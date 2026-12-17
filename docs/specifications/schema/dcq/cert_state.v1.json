@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cert_state.v1.json",
+  "title": "DCQ cert state v1",
+  "type": "object",
+  "required": [
+    "cert_state",
+    "reasons"
+  ],
+  "properties": {
+    "cert_state": {
+      "type": "string",
+      "enum": [
+        "certified",
+        "degraded",
+        "non_certified"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "observed_at_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "cert_state": {
+            "enum": [
+              "degraded",
+              "non_certified"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reasons": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

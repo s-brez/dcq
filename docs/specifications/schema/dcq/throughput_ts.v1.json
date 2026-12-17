@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "throughput_ts.v1.json",
+  "title": "DCQ throughput time series v1",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "ts_ns",
+      "rate_per_sec"
+    ],
+    "properties": {
+      "ts_ns": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "rate_per_sec": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "additionalProperties": true
+  }
+}

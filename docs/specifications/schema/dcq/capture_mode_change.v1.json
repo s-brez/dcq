@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "capture_mode_change.v1.json",
+  "title": "Capture mode change command v1",
+  "type": "object",
+  "required": [
+    "control_scope_kind",
+    "control_scope_id",
+    "capture_mode_change_id",
+    "capture_mode",
+    "guarantee_claim_active",
+    "requalification_required",
+    "reason_code",
+    "reason_class",
+    "failure_response_class",
+    "affected_scope",
+    "closed_authority",
+    "continuity_action",
+    "claim_impact",
+    "human_resume_required",
+    "resume_evidence_required",
+    "drill_id"
+  ],
+  "properties": {
+    "control_scope_kind": {
+      "type": "string",
+      "enum": [
+        "authority_scope_id",
+        "config_scope_id",
+        "market_data_lane_id",
+        "aggregator_lane_id",
+        "market_data_surface",
+        "global"
+      ]
+    },
+    "control_scope_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capture_mode_change_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capture_mode": {
+      "type": "string",
+      "description": "Issuable capture modes. local_retention_mirror is explicitly non-guaranteed and requires a matching LocalRetentionPolicyIssued statement plus local_retention_policy_id.",
+      "enum": [
+        "dcq",
+        "best_effort_salvage",
+        "local_retention_mirror"
+      ]
+    },
+    "guarantee_claim_active": {
+      "type": "boolean"
+    },
+    "requalification_required": {
+      "type": "boolean"
+    },
+    "reason_code": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason_class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "failure_response_class": {
+      "type": "string",
+      "enum": [
+        "event_only_recover",
+        "degrade_closed_continue",
+        "pause_progress_continue",
+        "isolate_scope_hard_stop",
+        "trading_human_resume"
+      ]
+    },
+    "affected_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "closed_authority": {
+      "type": "string",
+      "minLength": 1
+    },
+    "continuity_action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_impact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "human_resume_required": {
+      "type": "boolean"
+    },
+    "resume_evidence_required": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requalification_evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "requalification_gates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "drill_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "local_retention_policy_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capture_mode": {
+            "const": "dcq"
+          }
+        },
+        "required": [
+          "capture_mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "requalification_evidence_refs",
+          "requalification_gates"
+        ],
+        "properties": {
+          "guarantee_claim_active": {
+            "const": true
+          },
+          "requalification_required": {
+            "const": false
+          },
+          "reason_class": {
+            "const": "capture_mode_dcq_requalified"
+          },
+          "failure_response_class": {
+            "const": "degrade_closed_continue"
+          },
+          "closed_authority": {
+            "const": "guarantee_claim"
+          },
+          "continuity_action": {
+            "const": "continue_retry_recovery"
+          },
+          "claim_impact": {
+            "const": "guarantee_requalified"
+          },
+          "human_resume_required": {
+            "const": false
+          },
+          "resume_evidence_required": {
+            "maxItems": 0
+          },
+          "requalification_evidence_refs": {
+            "minItems": 1
+          },
+          "requalification_gates": {
+            "minProperties": 1,
+            "additionalProperties": {
+              "const": true
+            }
+          }
+        },
+        "not": {
+          "required": [
+            "local_retention_policy_id"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capture_mode": {
+            "const": "best_effort_salvage"
+          }
+        },
+        "required": [
+          "capture_mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "guarantee_claim_active": {
+            "const": false
+          },
+          "requalification_required": {
+            "const": true
+          },
+          "reason_class": {
+            "const": "capture_best_effort_salvage"
+          },
+          "failure_response_class": {
+            "const": "degrade_closed_continue"
+          },
+          "closed_authority": {
+            "const": "guarantee_claim"
+          },
+          "continuity_action": {
+            "const": "continue_capture_non_guaranteed"
+          },
+          "claim_impact": {
+            "enum": [
+              "guarantee_revoked",
+              "capture_mode_non_guaranteed"
+            ]
+          },
+          "human_resume_required": {
+            "const": false
+          },
+          "resume_evidence_required": {
+            "maxItems": 0
+          }
+        },
+        "not": {
+          "required": [
+            "local_retention_policy_id"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capture_mode": {
+            "const": "local_retention_mirror"
+          }
+        },
+        "required": [
+          "capture_mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "local_retention_policy_id"
+        ],
+        "properties": {
+          "guarantee_claim_active": {
+            "const": false
+          },
+          "requalification_required": {
+            "const": true
+          },
+          "reason_class": {
+            "const": "capture_local_retention_mirror"
+          },
+          "failure_response_class": {
+            "const": "degrade_closed_continue"
+          },
+          "closed_authority": {
+            "const": "guarantee_claim"
+          },
+          "continuity_action": {
+            "const": "continue_capture_non_guaranteed"
+          },
+          "claim_impact": {
+            "enum": [
+              "guarantee_revoked",
+              "capture_mode_non_guaranteed"
+            ]
+          },
+          "human_resume_required": {
+            "const": false
+          },
+          "resume_evidence_required": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

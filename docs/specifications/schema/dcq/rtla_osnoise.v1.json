@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rtla_osnoise.v1.json",
+  "title": "DCQ rtla osnoise capture v1",
+  "type": "object",
+  "required": [
+    "tool_version",
+    "coverage_ratio",
+    "window_start_ns",
+    "window_end_ns"
+  ],
+  "properties": {
+    "tool_version": {
+      "type": "string"
+    },
+    "coverage_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "window_start_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "window_end_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "command": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "raw_output_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

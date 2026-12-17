@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dcq_preflight_checklist.v1.json",
+  "title": "DCQ preflight checklist v1",
+  "type": "object",
+  "required": [
+    "mount_options",
+    "sysctl_required",
+    "nvme_power_policy_required",
+    "cpu_latency_policy_required",
+    "io_uring_effective_flags",
+    "rtla",
+    "transport_negotiation"
+  ],
+  "properties": {
+    "mount_options": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sysctl_required": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "nvme_power_policy_required": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "cpu_latency_policy_required": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "io_uring_effective_flags": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rtla": {
+      "type": "object",
+      "required": [
+        "timerlat_available",
+        "osnoise_available"
+      ],
+      "properties": {
+        "timerlat_available": {
+          "type": "boolean"
+        },
+        "osnoise_available": {
+          "type": "boolean"
+        },
+        "timerlat_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "osnoise_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "transport_negotiation": {
+      "type": "object",
+      "required": [
+        "transport_profile_id",
+        "transport_profile_version",
+        "transport_capability_epoch",
+        "transport_capability_digest"
+      ],
+      "properties": {
+        "transport_profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transport_profile_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "transport_capability_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "transport_capability_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": true
+    },
+    "observed_at_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

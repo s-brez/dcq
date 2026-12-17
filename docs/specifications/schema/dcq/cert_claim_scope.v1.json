@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cert_claim_scope.v1.json",
+  "title": "DCQ cert claim scope v1",
+  "type": "object",
+  "required": [
+    "cert_claim_scope"
+  ],
+  "properties": {
+    "cert_claim_scope": {
+      "type": "string",
+      "enum": [
+        "alpha_burnin_correctness_only",
+        "performance",
+        "correctness_only"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local_retention_policy.v1.json",
+  "title": "Local retention policy command v1",
+  "type": "object",
+  "required": [
+    "control_scope_kind",
+    "control_scope_id",
+    "local_retention_policy_id",
+    "venue",
+    "surface",
+    "node_id",
+    "retain_min_seconds",
+    "disk_reserve_bytes",
+    "expiry_action",
+    "replay_pin_ttl_seconds",
+    "replay_requires_control_authorization",
+    "guarantee_claim_active",
+    "fresh_until_unix_ns",
+    "clock_skew_bound_ns"
+  ],
+  "properties": {
+    "control_scope_kind": {
+      "type": "string",
+      "enum": [
+        "authority_scope_id",
+        "config_scope_id",
+        "market_data_lane_id",
+        "aggregator_lane_id",
+        "market_data_surface",
+        "global"
+      ]
+    },
+    "control_scope_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "local_retention_policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "venue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "surface": {
+      "type": "string",
+      "minLength": 1
+    },
+    "node_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retain_min_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "retain_target_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "disk_reserve_bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expiry_action": {
+      "type": "string",
+      "const": "prune_expired_segments"
+    },
+    "replay_pin_ttl_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "replay_requires_control_authorization": {
+      "type": "boolean",
+      "const": true
+    },
+    "guarantee_claim_active": {
+      "type": "boolean",
+      "const": false
+    },
+    "egress_budget_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "egress_budget_window_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fresh_until_unix_ns": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "clock_skew_bound_ns": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}
