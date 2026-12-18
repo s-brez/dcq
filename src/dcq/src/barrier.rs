@@ -253,17 +253,13 @@ impl RuntimeTimingStart {
         self.0.is_some()
     }
 
-    /// Close one timed interval and start the next at the same instant.
+    /// Close one diagnostic interval and start the next at the same instant.
     #[inline(always)]
-    pub(crate) fn restart_ns(&mut self) -> u64 {
-        let Some(start) = self.0.as_mut() else {
-            return 0;
-        };
-        let now = Instant::now();
-        let previous = std::mem::replace(start, now);
-        now.saturating_duration_since(previous)
-            .as_nanos()
-            .min(u128::from(u64::MAX)) as u64
+    pub(crate) fn restart(&mut self) -> u64 {
+        let next = Self::capture_if(self.0.is_some());
+        let elapsed = self.duration_until_ns(next);
+        *self = next;
+        elapsed
     }
 
     #[inline(always)]

@@ -168,7 +168,9 @@ impl RuntimeDurabilityAppender {
             }
         }
 
-        let residence_ns = request.submitted_at.restart_ns();
+        // Only the diagnostic queue clock moves. The first write and its
+        // original deadline still cover the entire local hold.
+        let residence_ns = request.submitted_at.restart();
         request.submitted.timing.commit_intent_residence_ns = if preconditioned_single_flight {
             request
                 .submitted
@@ -841,30 +843,29 @@ impl RuntimeDurabilityAppender {
                         "RAW_WRITEBACK_PRECONDITION_DEADLINE: preconditioned single-flight barrier target missed writeback precondition before durability deadline",
                     ));
                 }
-                self.check_pending_fence_deadline(RuntimeTimingStart::capture_always())?;
+                self.check_single_flight_deadline(RuntimeTimingStart::capture_always())?;
             }
             return Ok(0);
         }
         self.flush_pending_commit_intents_for_reason_unchecked(reason)
     }
 
-    // A receipt can make a follower eligible after its original deadline.
-    // Check both the blocked and ready paths before handing work to the worker.
-    fn check_pending_fence_deadline(&mut self, now: RuntimeTimingStart) -> Result<()> {
+    fn check_single_flight_deadline(&mut self, now: RuntimeTimingStart) -> Result<()> {
+        // The issue guard requests early dispatch. Only the original
+        // fence-start deadline closes admission for the pending prefix.
         let Some(request) = self.pending_barrier_requests.front() else {
             return Ok(());
         };
-        if request.deadline_budget_ns == 0 {
-            return Ok(());
-        }
-        let age_ns = request.deadline_started_at.duration_until_ns(now);
-        if age_ns <= request.deadline_budget_ns {
-            return Ok(());
-        }
-        // prior_barrier_error_or can move receipts out of the channel.
-        // Record the first expiry before that read, even if a worker
-        // failure subsequently takes precedence.
         if self.first_follower_expiry.is_none() {
+            if request.deadline_budget_ns == 0 {
+                return Ok(());
+            }
+            let age_ns = request.deadline_started_at.duration_until_ns(now);
+            if age_ns <= request.deadline_budget_ns {
+                return Ok(());
+            }
+            // Preserve the first cut before prior_barrier_error_or can
+            // collect a racing completion or report a physical failure.
             let started = std::time::Instant::now();
             let mut evidence = self.commit_progress_at_read();
             evidence["decision_age_ns"] = serde_json::json!(age_ns);
@@ -895,7 +896,9 @@ impl RuntimeDurabilityAppender {
         }
         let release_time = RuntimeTimingStart::capture_always();
         if self.single_flight_conveyor && !self.preconditioned_single_flight_conveyor {
-            self.check_pending_fence_deadline(release_time)?;
+            // A late leader receipt can make the whole release eligible.
+            // Keep expired followers local and charged on both send paths.
+            self.check_single_flight_deadline(release_time)?;
         }
         let pending_count_at_flush = self.pending_barrier_requests.len() as u64;
         let pending_released_count = pending_count_at_flush.min(limit as u64);

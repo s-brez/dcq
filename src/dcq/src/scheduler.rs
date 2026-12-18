@@ -106,7 +106,7 @@ pub fn scheduler_recovery_threshold_exceeded(
     commit_latency_exceeded || lag_exceeded
 }
 
-/// Maintenance must yield if pressure, CPU quota or steal data is unavailable.
+/// Maintenance yields when PSI, cgroup CPU or steal observations are unavailable.
 pub fn scheduler_signal_blind(signals: SchedulerSignals) -> bool {
     !psi_available(signals) || !cgroup_cpu_available(signals) || signals.steal_ratio.is_none()
 }
@@ -139,7 +139,9 @@ pub fn evaluate_scheduler_mode(
     let degraded = scheduler_psi_threshold_exceeded(thresholds, signals)
         || signals.cpu_throttle_ratio.unwrap_or(0.0)
             >= thresholds.cpu_throttle_ratio_full_threshold
-        || signals.steal_ratio.unwrap_or(0.0) >= thresholds.steal_ratio_threshold;
+        || signals
+            .steal_ratio
+            .is_some_and(|ratio| ratio >= thresholds.steal_ratio_threshold);
 
     Ok(if degraded {
         SchedulerMode::Degraded

@@ -366,6 +366,18 @@ fn scheduler_signal_blind_and_psi_threshold_helpers_expected() {
         evaluate_scheduler_mode(false, thresholds, missing_steal).unwrap(),
         SchedulerMode::Normal
     );
+    let zero_threshold = SchedulerThresholds {
+        steal_ratio_threshold: 0.0,
+        ..thresholds
+    };
+    assert_eq!(
+        evaluate_scheduler_mode(false, zero_threshold, missing_steal).unwrap(),
+        SchedulerMode::Normal
+    );
+    assert_eq!(
+        evaluate_scheduler_mode(false, zero_threshold, complete).unwrap(),
+        SchedulerMode::Degraded
+    );
 
     let psi_exceeded = scheduler_psi_threshold_exceeded(
         thresholds,
