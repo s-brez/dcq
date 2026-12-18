@@ -166,6 +166,7 @@ impl RuntimeDurabilityAppender {
         &mut self,
         pending: RuntimeRawPayloadPendingStage,
     ) -> Result<RuntimeRawPayloadStage> {
+        self.ensure_local_release_open()?;
         crate::failpoints::maybe_fail("CP-008")?;
         #[cfg(target_os = "linux")]
         let mut device_fill = pending.device_fill;

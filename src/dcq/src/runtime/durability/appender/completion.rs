@@ -75,6 +75,8 @@ impl RuntimeDurabilityAppender {
         if let Err(worker_error) = self.barrier_worker.ensure_not_failed() {
             return Err(self.prior_barrier_error_or(worker_error));
         }
+        self.ensure_local_release_open()
+            .map_err(|error| self.prior_barrier_error_or(error))?;
         if self.pending_deadline_needs_prior_completion() {
             let (disconnected, _) = self
                 .collect_and_advance_available_completions_to_ready_commits(

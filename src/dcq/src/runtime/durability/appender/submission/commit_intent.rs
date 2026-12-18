@@ -168,16 +168,17 @@ impl RuntimeDurabilityAppender {
             }
         }
 
+        // Only the diagnostic queue clock moves. The first write and its
+        // original deadline still cover the entire local hold.
+        let residence_ns = request.submitted_at.restart();
         request.submitted.timing.commit_intent_residence_ns = if preconditioned_single_flight {
-            let precondition_ns = runtime_elapsed_ns(request.submitted_at);
             request
                 .submitted
                 .timing
-                .commit_intent_writeback_precondition_ns = precondition_ns;
-            request.submitted_at = RuntimeTimingStart::capture();
+                .commit_intent_writeback_precondition_ns = residence_ns;
             0
         } else {
-            runtime_elapsed_ns(request.submitted_at)
+            residence_ns
         };
         request.submitted.timing.commit_intent_residence_reason_code = match reason {
             RuntimeCommitIntentFlushReason::SingleFlightReady => {
@@ -503,6 +504,7 @@ impl RuntimeDurabilityAppender {
     pub(in crate::runtime::durability::appender) fn flush_pending_commit_intents_if_deadline_due(
         &mut self,
     ) -> Result<usize> {
+        self.ensure_local_release_open()?;
         if self.pending_commit_intent_deadline_due() {
             return self.try_flush_pending_commit_intents_for_reason(
                 RuntimeCommitIntentFlushReason::Deadline,
@@ -842,35 +844,41 @@ impl RuntimeDurabilityAppender {
                         "RAW_WRITEBACK_PRECONDITION_DEADLINE: preconditioned single-flight barrier target missed writeback precondition before durability deadline",
                     ));
                 }
-                // The issue guard requests early dispatch. An outstanding predecessor
-                // can still complete before the queued group's original fence deadline.
-                let request = self
-                    .pending_barrier_requests
-                    .front()
-                    .expect("deadline requires pending request");
-                let age_ns = runtime_elapsed_ns(request.deadline_started_at);
-                if age_ns > request.deadline_budget_ns {
-                    // prior_barrier_error_or can move receipts out of the channel.
-                    // Record the first expiry before that read, even if a worker
-                    // failure subsequently takes precedence.
-                    if self.first_follower_expiry.is_none() {
-                        let started = std::time::Instant::now();
-                        let mut evidence = self.commit_progress_at_read();
-                        evidence["decision_age_ns"] = serde_json::json!(age_ns);
-                        evidence["observation_wall_ns"] =
-                            serde_json::json!(
-                                started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64
-                            );
-                        self.first_follower_expiry = Some(Box::new(evidence));
-                    }
-                    return Err(DcqError::HardStop(
-                        "single-flight commit missed its fence-start deadline waiting for the prior group",
-                    ));
-                }
+                self.check_single_flight_deadline(RuntimeTimingStart::capture_always())?;
             }
             return Ok(0);
         }
         self.flush_pending_commit_intents_for_reason_unchecked(reason)
+    }
+
+    fn check_single_flight_deadline(&mut self, now: RuntimeTimingStart) -> Result<()> {
+        // The issue guard requests early dispatch. Only the original
+        // fence-start deadline closes admission for the pending prefix.
+        let Some(request) = self.pending_barrier_requests.front() else {
+            return Ok(());
+        };
+        self.ensure_local_release_open()?;
+        if request.deadline_budget_ns == 0 {
+            return Ok(());
+        }
+        let age_ns = request.deadline_started_at.duration_until_ns(now);
+        if age_ns <= request.deadline_budget_ns {
+            return Ok(());
+        }
+        // Preserve the first observation before a concurrent completion changes it.
+        let started = std::time::Instant::now();
+        let mut evidence = self.commit_progress_at_read();
+        evidence["decision_age_ns"] = serde_json::json!(age_ns);
+        evidence["observation_wall_ns"] =
+            serde_json::json!(started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
+        let waited_for_prior = self.submitted_but_not_pending_commit_count() != 0;
+        let stop = self
+            .local_release_expiry
+            .insert(Box::new(LocalReleaseExpiry {
+                waited_for_prior,
+                evidence,
+            }));
+        Err(stop.error())
     }
 
     fn flush_pending_commit_intents_for_reason_unchecked(
@@ -889,12 +897,18 @@ impl RuntimeDurabilityAppender {
         if limit == 0 {
             return Ok(0);
         }
+        let release_time = RuntimeTimingStart::capture_always();
+        if self.single_flight_conveyor && !self.preconditioned_single_flight_conveyor {
+            // A late leader receipt can make the whole release eligible.
+            // Keep expired followers local and charged on both send paths.
+            self.check_single_flight_deadline(release_time)?;
+        }
         let pending_count_at_flush = self.pending_barrier_requests.len() as u64;
         let pending_released_count = pending_count_at_flush.min(limit as u64);
         let oldest_pending_age_ns_at_flush = self
             .pending_barrier_requests
             .front()
-            .map(|request| runtime_elapsed_ns(request.residence_started_at))
+            .map(|request| request.residence_started_at.duration_until_ns(release_time))
             .unwrap_or(0);
         if self.barrier_worker.release_tx.is_some() {
             if !self.single_flight_conveyor

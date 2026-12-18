@@ -739,6 +739,7 @@ struct Partition {
 
 #[derive(Default)]
 struct PartitionFences {
+    sampling: Option<BarrierSamples>,
     scratch_trace: Option<Vec<LinuxBarrierCommitObservation>>,
     issuing: bool,
     failed: bool,
@@ -1131,7 +1132,10 @@ impl LinuxPartitionBarrier {
             inode: attrs.ino(),
             key,
             device,
-            state: Mutex::new(PartitionFences::default()),
+            state: Mutex::new(PartitionFences {
+                sampling: measured_limits.map(|_| BarrierSamples::new()),
+                ..PartitionFences::default()
+            }),
             writes: Arc::new(super::write_deadline::WriteClock::with_measured_limits(
                 delay,
                 measured_limits,
@@ -1323,6 +1327,60 @@ impl LinuxPartitionBarrier {
     pub fn observer(&self) -> LinuxPartitionBarrierObserver {
         LinuxPartitionBarrierObserver(Arc::downgrade(&self.0))
     }
+
+    /// Take a bounded interval of (fence, write-to-return) wall times in
+    /// microseconds. The count reports any omitted observations. This is
+    /// background scheduling input only, never a durability receipt.
+    pub fn take_scheduler_samples(&self) -> Result<(Vec<(u64, u64)>, u64)> {
+        let mut fresh = BarrierSamples::new();
+        {
+            let mut state = self.0.state.lock().map_err(|_| poisoned())?;
+            let samples = state.sampling.as_mut().ok_or(DcqError::FailClosed(
+                "scheduler samples require a calibrated registration",
+            ))?;
+            std::mem::swap(samples, &mut fresh);
+        }
+        Ok((fresh.values, fresh.omitted))
+    }
+}
+
+// Hold one second at the released one-millisecond epoch, with room for
+// delayed polls. An overfull window cannot claim a complete distribution.
+struct BarrierSamples {
+    values: Vec<(u64, u64)>,
+    omitted: u64,
+}
+
+impl BarrierSamples {
+    fn new() -> Self {
+        Self {
+            values: Vec::with_capacity(2048),
+            omitted: 0,
+        }
+    }
+
+    fn record(&mut self, fence: Duration, elapsed: Duration) {
+        if self.values.len() == self.values.capacity() {
+            self.omitted = self.omitted.saturating_add(1);
+            return;
+        }
+        let us = |d: Duration| d.as_nanos().div_ceil(1000).min(u128::from(u64::MAX)) as u64;
+        self.values.push((us(fence), us(elapsed)));
+    }
+}
+
+#[test]
+fn calibrated_samples_keep_fence_time_separate_and_report_overflow() {
+    let mut samples = BarrierSamples::new();
+    samples.record(Duration::from_nanos(1001), Duration::from_micros(25_920));
+    assert_eq!(samples.values, [(2, 25_920)]);
+    let limit = samples.values.capacity();
+    for _ in 0..limit {
+        samples.record(Duration::ZERO, Duration::ZERO);
+    }
+    assert_eq!(samples.values.len(), limit);
+    assert_eq!(samples.values.capacity(), limit);
+    assert_eq!(samples.omitted, 1);
 }
 
 /// Cold observer for one expected partition. Observing never prolongs a retired writer.
@@ -1666,7 +1724,12 @@ impl SegmentBinding {
             });
         }
         match result {
-            Ok((_, timing)) => Ok(timing),
+            Ok((end, timing)) => {
+                if let Some(samples) = state.sampling.as_mut() {
+                    samples.record(timing.fence, end.saturating_duration_since(origin));
+                }
+                Ok(timing)
+            }
             Err(error) => {
                 if !state.failed && part.writes.rejection_for(&error) == Some(request_window) {
                     state.stopped_before_writeback = Some(request_window);

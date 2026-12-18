@@ -249,6 +249,20 @@ impl RuntimeTimingStart {
     }
 
     #[inline(always)]
+    pub(crate) fn is_enabled(self) -> bool {
+        self.0.is_some()
+    }
+
+    /// Close one diagnostic interval and start the next at the same instant.
+    #[inline(always)]
+    pub(crate) fn restart(&mut self) -> u64 {
+        let next = Self::capture_if(self.0.is_some());
+        let elapsed = self.duration_until_ns(next);
+        *self = next;
+        elapsed
+    }
+
+    #[inline(always)]
     pub(crate) fn elapsed_ns(self) -> u64 {
         self.0
             .map(|start| start.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64)

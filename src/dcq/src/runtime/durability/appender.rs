@@ -15,6 +15,14 @@ use crate::append::{resolve_crc32c_append_dispatch, validate_single_pass_crc_dis
 const CAPTURE_HINT_COMMIT_PROGRESS_SNAPSHOT_SPINS: u32 = 8;
 
 impl RuntimeDurabilityAppender {
+    #[inline]
+    fn ensure_local_release_open(&self) -> Result<()> {
+        if let Some(stop) = &self.local_release_expiry {
+            return Err(stop.error());
+        }
+        Ok(())
+    }
+
     /// Return the settings used to start this appender and its barrier worker.
     pub fn runtime_barrier_config_for_diagnostics(&self) -> RuntimeRawBarrierEffectiveConfig {
         *self.barrier_config
@@ -68,8 +76,13 @@ impl RuntimeDurabilityAppender {
     #[cold]
     pub fn commit_failure_snapshot(&self) -> serde_json::Value {
         let mut report = self.commit_progress_at_read();
-        if let Some(first) = self.first_follower_expiry.as_deref() {
-            report["first_follower_expiry"] = first.clone();
+        if let Some(first) = self.local_release_expiry.as_deref() {
+            let key = if first.waited_for_prior {
+                "first_follower_expiry"
+            } else {
+                "first_local_release_expiry"
+            };
+            report[key] = first.evidence.clone();
         }
         report
     }
@@ -369,7 +382,7 @@ impl RuntimeDurabilityAppender {
             barrier_max_coalesce,
             barrier_deadline_guard_ns,
             commit_intent_max_residence_ns,
-            first_follower_expiry: None,
+            local_release_expiry: None,
             barrier_config: Box::new(barrier_config),
             commit_intent_batching,
             single_flight_conveyor,
@@ -965,6 +978,9 @@ impl RuntimeDurabilityAppender {
     /// Return how many async barrier submission slots remain before the raw
     /// submit lane must stop accepting additional groups.
     pub fn async_submission_slots_remaining(&self) -> u64 {
+        if self.local_release_expiry.is_some() {
+            return 0;
+        }
         (self.barrier_queue_capacity as u64).saturating_sub(self.in_flight_commit_count())
     }
 
@@ -994,6 +1010,17 @@ impl RuntimeDurabilityAppender {
         let ready = self.drain_ready_commits_into_bounded(out, max_commits);
         if ready == max_commits {
             return Ok(ready);
+        }
+        if let Err(error) = self.ensure_local_release_open() {
+            // An issued leader can still complete after local admission closes.
+            let (disconnected, advanced) =
+                self.collect_and_advance_available_completions_into(out, max_commits - ready)?;
+            self.ensure_no_missing_barrier_completion_after_disconnect(disconnected)?;
+            if ready + advanced != 0 {
+                return Ok(ready + advanced);
+            }
+            self.barrier_worker.ensure_not_failed()?;
+            return Err(error);
         }
         // A physical follower can spend its entire residence allowance behind
         // the leader. Recheck eligibility when ordered completion releases it.
@@ -1037,6 +1064,11 @@ impl RuntimeDurabilityAppender {
             // issue. Give it its ordered turn within the caller's remaining allowance.
             let (_, additional) =
                 self.collect_and_advance_available_completions_into(out, max_commits - delivered)?;
+            // Return the proven prefix once. The local stop remains latched
+            // for the next poll, even if submission withdrew the expired group.
+            if delivered + additional != 0 && self.local_release_expiry.is_some() {
+                return Ok(delivered + additional);
+            }
             if additional != 0 && delivered + additional == max_commits {
                 return Ok(max_commits);
             }

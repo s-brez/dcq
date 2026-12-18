@@ -5,61 +5,70 @@ fn runtime_drift_tick_resolves_control_loop_outputs_expected() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let cert_paths = [tmp.path()];
     let profile = control_loop_profile_defaults();
-    let decision = run_runtime_drift_tick(RuntimeDriftTickInput {
-        certified_requested: false,
-        cert_paths: &cert_paths,
-        cert_profile: Some(&profile),
-        cert_profile_id: None,
-        cert_profiles_dir: None,
-        observed_probe_ids: None,
-        cert_all_gates_passed: false,
-        cert_dcq_enabled_partitions: 1,
-        cert_os_is_windows: false,
-        cert_is_wsl2: false,
-        cert_durable_ack_attestation_valid: true,
-        cert_dual_dc_archival_ready: true,
-        cert_replay_index_ready: true,
-        cert_windows_crash_coverage_ready: true,
-        cert_shared_vcpu_profile: true,
-        cert_claim_scope_override: None,
-        scheduler_thresholds: shared_thresholds(),
-        scheduler_signals: SchedulerSignals {
-            cpu_pressure_some_avg10: Some(0.7),
-            cpu_pressure_full_avg10: Some(0.0),
-            io_pressure_some_avg10: Some(0.8),
-            io_pressure_full_avg10: Some(0.0),
-            cpu_throttle_ratio: Some(0.0),
-            steal_ratio: Some(0.0),
-            dirty_headroom_bytes: 4096,
-            barrier_duration_p95_us: None,
-            barrier_duration_p99_us: None,
-            tailer_lag_records: None,
+    let tick = |cpu_throttle_ratio| {
+        run_runtime_drift_tick(RuntimeDriftTickInput {
+            certified_requested: false,
+            cert_paths: &cert_paths,
+            cert_profile: Some(&profile),
+            cert_profile_id: None,
+            cert_profiles_dir: None,
+            observed_probe_ids: None,
+            cert_all_gates_passed: false,
+            cert_dcq_enabled_partitions: 1,
+            cert_os_is_windows: false,
+            cert_is_wsl2: false,
+            cert_durable_ack_attestation_valid: true,
+            cert_dual_dc_archival_ready: true,
+            cert_replay_index_ready: true,
+            cert_windows_crash_coverage_ready: true,
+            cert_shared_vcpu_profile: true,
+            cert_claim_scope_override: None,
+            scheduler_thresholds: shared_thresholds(),
+            scheduler_signals: SchedulerSignals {
+                cpu_pressure_some_avg10: Some(0.7),
+                cpu_pressure_full_avg10: Some(0.0),
+                io_pressure_some_avg10: Some(0.8),
+                io_pressure_full_avg10: Some(0.0),
+                cpu_throttle_ratio,
+                steal_ratio: Some(0.0),
+                dirty_headroom_bytes: 4096,
+                barrier_duration_p95_us: None,
+                barrier_duration_p99_us: None,
+                tailer_lag_records: None,
 
-            scheduler_gap_us: None,
+                scheduler_gap_us: None,
 
-            wake_to_run_p99_us: None,
-        },
-        maintenance_requests: SchedulerMaintenanceRequests {
-            disk_budget_emergency: false,
-            scrubber_deadline: false,
-            pruning_headroom: false,
-            cache_eviction_behind_downstream_ack: false,
-            manifest_maintenance: true,
-        },
-        append_hot_path_observed_syscalls: &[],
-        append_hot_path_observed_alloc_count: 0,
-        append_hot_path_observed_lock_count: 0,
-        append_hot_path_observed_formatting_count: 0,
-        append_hot_path_observed_atomic_rmw_count: 0,
-        runtime_drift_recheck_seconds: 30,
-        last_drift_check_seconds: 100,
-        now_seconds: 101,
-        redundancy_status: None,
-        transport_epoch: None,
-        prune_gate: None,
-    })
-    .expect("drift tick");
+                wake_to_run_p99_us: None,
+            },
+            maintenance_requests: SchedulerMaintenanceRequests {
+                disk_budget_emergency: false,
+                scrubber_deadline: false,
+                pruning_headroom: false,
+                cache_eviction_behind_downstream_ack: false,
+                manifest_maintenance: true,
+            },
+            append_hot_path_observed_syscalls: &[],
+            append_hot_path_observed_alloc_count: 0,
+            append_hot_path_observed_lock_count: 0,
+            append_hot_path_observed_formatting_count: 0,
+            append_hot_path_observed_atomic_rmw_count: 0,
+            runtime_drift_recheck_seconds: 30,
+            last_drift_check_seconds: 100,
+            now_seconds: 101,
+            redundancy_status: None,
+            transport_epoch: None,
+            prune_gate: None,
+        })
+        .expect("drift tick")
+    };
 
+    // PSI is still available on a cgroup without a numeric CPU quota.
+    let unlimited = tick(None).control_loop_trace_event;
+    assert!(unlimited.input_cpu_signals_unavailable);
+    assert!(unlimited.input_scheduler_signal_blind);
+    assert_eq!(unlimited.input_cpu_throttle_ratio_bps, None);
+    assert_eq!(unlimited.input_cpu_pressure_some_avg10_bps, Some(7_000));
+    let decision = tick(Some(0.0));
     assert_eq!(decision.scheduler_mode, SchedulerMode::Degraded);
     assert_eq!(
         decision.control_loop_output.commit_max_delay_us_resolved,

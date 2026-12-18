@@ -328,6 +328,171 @@ fn runtime_single_flight_conveyor_waits_for_target_after_active_fence_expected()
     }
 }
 
+// Queue nine followers before the first receipt arrives.
+// Hold the ordered receipt separately from the worker's physical result.
+#[test]
+fn single_flight_expired_follower_stays_unissued_after_leader_receipt() {
+    for budget in [1, 10] {
+        check_single_flight_expired_follower(true, budget);
+    }
+}
+
+#[test]
+fn single_flight_expired_follower_stays_unissued_when_leader_receipt_already_waits() {
+    for budget in [1, 10] {
+        check_single_flight_expired_follower(false, budget);
+    }
+}
+
+fn check_single_flight_expired_follower(poll_before_receipt: bool, budget: usize) {
+    let (_directory, mut appender) = runtime_durability_for_ordered_completion_test();
+    let (_sender, requests, completions) = install_test_barrier_worker_with_receiver(&mut appender);
+    appender.single_flight_conveyor = true;
+    appender.preconditioned_single_flight_conveyor = false;
+    appender.barrier_max_coalesce = 16;
+    appender.barrier_worker.deadline_budget_ns = 60_000_000_000;
+    appender.barrier_deadline_guard_ns = 30_000_000_000;
+    appender.commit_intent_max_residence_ns = 0;
+    let first = appender.submit_raw_payload_async(b"leader").unwrap();
+    let leader = requests.try_recv().unwrap();
+    let mut charged = 0;
+    for group_id in 2..=10 {
+        let pending = appender.submit_raw_payload_async(b"follower").unwrap();
+        assert_eq!(pending.group_id, group_id);
+        charged += pending.submitted_block_bytes;
+    }
+    assert_eq!(appender.in_flight_commit_count(), 10);
+    assert_eq!(appender.pending_commit_intent_count(), 9);
+    let copied = (budget == 10)
+        .then(|| super::super::runtime_raw_pending::fill(&mut appender, 42, false).unwrap());
+    let origin = RuntimeTimingStart::capture_offset_ago(Duration::from_secs(61));
+    for request in &mut appender.pending_barrier_requests {
+        request.deadline_started_at = origin;
+    }
+    let mut observed = Vec::new();
+    let expiry = poll_before_receipt.then(|| {
+        assert!(matches!(
+            appender.poll_completed_commits_into_bounded(&mut observed, 1),
+            Err(DcqError::HardStop(_))
+        ));
+        assert!(requests.is_empty() && observed.is_empty());
+        let cut = appender.commit_failure_snapshot()["first_follower_expiry"].clone();
+        assert_eq!(cut["first_pending_group"], 2);
+        assert_eq!(cut["worker_completion_queue"], 0);
+        assert_eq!(cut["in_flight"], 10);
+        cut
+    });
+
+    completions
+        .try_send(RuntimeBarrierCompletion {
+            submitted: leader.submitted,
+            ..barrier_completion_for_test(1, Ok(()))
+        })
+        .unwrap();
+    let result = appender.poll_completed_commits_into_bounded(&mut observed, budget);
+    assert!(requests.is_empty(), "a late receipt released expired work");
+    assert_eq!(
+        result.expect("the consumer must receive the proven prefix"),
+        1
+    );
+    assert!(matches!(
+        appender.poll_completed_commits_into_bounded(&mut observed, budget),
+        Err(DcqError::HardStop(_))
+    ));
+    assert_eq!(observed.len(), 1);
+    assert_eq!(observed[0].committed_group_id, first.group_id);
+    assert!(matches!(
+        appender.flush_pending_commit_intents(),
+        Err(DcqError::HardStop(_))
+    ));
+    assert_eq!(appender.async_submission_slots_remaining(), 0);
+    assert!(matches!(
+        appender.stage_raw_payload_into_open_block(b"after stop"),
+        Err(DcqError::HardStop(_))
+    ));
+    if let Some(copied) = copied {
+        assert!(matches!(
+            appender.finish_raw_payload_pending_stage(copied),
+            Err(DcqError::HardStop(_))
+        ));
+        assert_eq!(appender.open_raw_block_record_count(), 0);
+    } else {
+        assert!(appender.open_raw_block.is_none());
+        assert!(matches!(
+            appender.submit_raw_payload_async(b"after stop"),
+            Err(DcqError::HardStop(_))
+        ));
+    }
+    assert!(requests.is_empty());
+    let state = appender.state();
+    assert_eq!(state.committed_end_bytes, first.barrier_submitted_end_bytes);
+    assert_eq!(
+        state.barrier_submitted_end_bytes - state.committed_end_bytes,
+        charged
+    );
+    assert_eq!(appender.in_flight_commit_count(), 9);
+    assert_eq!(appender.pending_commit_intent_count(), 9);
+    if let Some(expiry) = expiry {
+        assert_eq!(
+            appender.commit_failure_snapshot()["first_follower_expiry"],
+            expiry
+        );
+    }
+}
+
+// Use the real sealed submission rollback. A nanosecond cannot span
+// request preparation and local dispatch on the Linux monotonic clock.
+#[cfg(target_os = "linux")]
+#[test]
+fn expired_first_local_release_blocks_admission_after_withdrawal() {
+    let (_directory, mut appender) = runtime_durability_for_ordered_completion_test();
+    let (_sender, requests, _completions) =
+        install_test_barrier_worker_with_receiver(&mut appender);
+    appender.single_flight_conveyor = true;
+    appender.preconditioned_single_flight_conveyor = false;
+    appender.barrier_worker.deadline_budget_ns = 1;
+    let before = appender.state().barrier_submitted_end_bytes;
+    let first = appender.submit_raw_payload_async(b"first").unwrap_err();
+    assert!(matches!(first, DcqError::HardStop(_)));
+    assert!(requests.is_empty());
+    assert_eq!(appender.pending_commit_intent_count(), 0);
+    assert_eq!(appender.in_flight_commit_count(), 0);
+    appender.barrier_worker.deadline_budget_ns = 60_000_000_000;
+    assert!(matches!(
+        appender.poll_completed_commits_into(&mut Vec::new()),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(matches!(
+        appender.submit_raw_payload_async(b"after stop"),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(requests.is_empty());
+    assert_eq!(appender.state().barrier_submitted_end_bytes, before);
+    assert_eq!(appender.async_submission_slots_remaining(), 0);
+    assert!(matches!(
+        appender.stage_raw_payload_into_open_block(b"after withdrawal"),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(appender.open_raw_block.is_none());
+    assert!(matches!(
+        super::super::runtime_raw_pending::fill(&mut appender, 42, false),
+        Err(RuntimeRawPayloadStageFillError::Stage(DcqError::HardStop(
+            _
+        )))
+    ));
+    assert!(appender.open_raw_block.is_none());
+    let snapshot = appender.commit_failure_snapshot();
+    assert!(snapshot.get("first_follower_expiry").is_none());
+    assert_eq!(
+        snapshot["first_local_release_expiry"]["first_pending_group"],
+        1
+    );
+    assert_eq!(
+        snapshot["first_local_release_expiry"]["issued_not_pending"],
+        0
+    );
+}
+
 // Two groups isolate the ordering between one dispatched fence and its queued successor.
 #[test]
 fn single_flight_issue_guard_preserves_fence_origin_and_observes_prior_result() {
