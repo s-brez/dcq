@@ -504,6 +504,9 @@ impl RuntimeDurabilityAppender {
     pub(in crate::runtime::durability::appender) fn flush_pending_commit_intents_if_deadline_due(
         &mut self,
     ) -> Result<usize> {
+        if let Some(stop) = &self.local_release_expiry {
+            return Err(stop.error());
+        }
         if self.pending_commit_intent_deadline_due() {
             return self.try_flush_pending_commit_intents_for_reason(
                 RuntimeCommitIntentFlushReason::Deadline,
@@ -856,26 +859,29 @@ impl RuntimeDurabilityAppender {
         let Some(request) = self.pending_barrier_requests.front() else {
             return Ok(());
         };
-        if self.first_follower_expiry.is_none() {
-            if request.deadline_budget_ns == 0 {
-                return Ok(());
-            }
-            let age_ns = request.deadline_started_at.duration_until_ns(now);
-            if age_ns <= request.deadline_budget_ns {
-                return Ok(());
-            }
-            // Preserve the first cut before prior_barrier_error_or can
-            // collect a racing completion or report a physical failure.
-            let started = std::time::Instant::now();
-            let mut evidence = self.commit_progress_at_read();
-            evidence["decision_age_ns"] = serde_json::json!(age_ns);
-            evidence["observation_wall_ns"] =
-                serde_json::json!(started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
-            self.first_follower_expiry = Some(Box::new(evidence));
+        if let Some(stop) = &self.local_release_expiry {
+            return Err(stop.error());
         }
-        Err(DcqError::HardStop(
-            "single-flight commit missed its fence-start deadline waiting for the prior group",
-        ))
+        if request.deadline_budget_ns == 0 {
+            return Ok(());
+        }
+        let age_ns = request.deadline_started_at.duration_until_ns(now);
+        if age_ns <= request.deadline_budget_ns {
+            return Ok(());
+        }
+        // Preserve the first observation before a concurrent completion changes it.
+        let started = std::time::Instant::now();
+        let mut evidence = self.commit_progress_at_read();
+        evidence["decision_age_ns"] = serde_json::json!(age_ns);
+        evidence["observation_wall_ns"] =
+            serde_json::json!(started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
+        let stop = self
+            .local_release_expiry
+            .insert(Box::new(LocalReleaseExpiry {
+                waited_for_prior: request.submitted.timing.in_flight_fence_count_at_submit != 0,
+                evidence,
+            }));
+        Err(stop.error())
     }
 
     fn flush_pending_commit_intents_for_reason_unchecked(

@@ -68,8 +68,13 @@ impl RuntimeDurabilityAppender {
     #[cold]
     pub fn commit_failure_snapshot(&self) -> serde_json::Value {
         let mut report = self.commit_progress_at_read();
-        if let Some(first) = self.first_follower_expiry.as_deref() {
-            report["first_follower_expiry"] = first.clone();
+        if let Some(first) = self.local_release_expiry.as_deref() {
+            let key = if first.waited_for_prior {
+                "first_follower_expiry"
+            } else {
+                "first_local_release_expiry"
+            };
+            report[key] = first.evidence.clone();
         }
         report
     }
@@ -369,7 +374,7 @@ impl RuntimeDurabilityAppender {
             barrier_max_coalesce,
             barrier_deadline_guard_ns,
             commit_intent_max_residence_ns,
-            first_follower_expiry: None,
+            local_release_expiry: None,
             barrier_config: Box::new(barrier_config),
             commit_intent_batching,
             single_flight_conveyor,
@@ -1037,6 +1042,11 @@ impl RuntimeDurabilityAppender {
             // issue. Give it its ordered turn within the caller's remaining allowance.
             let (_, additional) =
                 self.collect_and_advance_available_completions_into(out, max_commits - delivered)?;
+            // Return the proven prefix once. The local stop remains latched
+            // for the next poll, even if submission withdrew the expired group.
+            if delivered + additional != 0 && self.local_release_expiry.is_some() {
+                return Ok(delivered + additional);
+            }
             if additional != 0 && delivered + additional == max_commits {
                 return Ok(max_commits);
             }

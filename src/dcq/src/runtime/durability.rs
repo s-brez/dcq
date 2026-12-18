@@ -192,6 +192,21 @@ impl RuntimeDurabilityCompletionPollToken {
     }
 }
 
+struct LocalReleaseExpiry {
+    waited_for_prior: bool,
+    evidence: serde_json::Value,
+}
+
+impl LocalReleaseExpiry {
+    fn error(&self) -> DcqError {
+        DcqError::HardStop(if self.waited_for_prior {
+            "single-flight commit missed its fence-start deadline waiting for the prior group"
+        } else {
+            "single-flight commit missed its fence-start deadline before local release"
+        })
+    }
+}
+
 /// Runtime durability appender that seals blocks and publishes CommitMarker barriers.
 pub struct RuntimeDurabilityAppender {
     segment_path: PathBuf,
@@ -207,7 +222,7 @@ pub struct RuntimeDurabilityAppender {
     barrier_deadline_guard_ns: u64,
     commit_intent_max_residence_ns: u64,
     // One bounded cold snapshot. Never consulted to advance a cursor.
-    first_follower_expiry: Option<Box<serde_json::Value>>,
+    local_release_expiry: Option<Box<LocalReleaseExpiry>>,
     commit_intent_batching: bool,
     single_flight_conveyor: bool,
     preconditioned_single_flight_conveyor: bool,

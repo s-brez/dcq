@@ -332,15 +332,19 @@ fn runtime_single_flight_conveyor_waits_for_target_after_active_fence_expected()
 // Hold the ordered receipt separately from the worker's physical result.
 #[test]
 fn single_flight_expired_follower_stays_unissued_after_leader_receipt() {
-    check_single_flight_expired_follower(true);
+    for budget in [1, 10] {
+        check_single_flight_expired_follower(true, budget);
+    }
 }
 
 #[test]
 fn single_flight_expired_follower_stays_unissued_when_leader_receipt_already_waits() {
-    check_single_flight_expired_follower(false);
+    for budget in [1, 10] {
+        check_single_flight_expired_follower(false, budget);
+    }
 }
 
-fn check_single_flight_expired_follower(poll_before_receipt: bool) {
+fn check_single_flight_expired_follower(poll_before_receipt: bool, budget: usize) {
     let (_directory, mut appender) = runtime_durability_for_ordered_completion_test();
     let (_sender, requests, completions) = install_test_barrier_worker_with_receiver(&mut appender);
     appender.single_flight_conveyor = true;
@@ -383,9 +387,16 @@ fn check_single_flight_expired_follower(poll_before_receipt: bool) {
             ..barrier_completion_for_test(1, Ok(()))
         })
         .unwrap();
-    let result = appender.poll_completed_commits_into_bounded(&mut observed, 1);
+    let result = appender.poll_completed_commits_into_bounded(&mut observed, budget);
     assert!(requests.is_empty(), "a late receipt released expired work");
-    assert!(matches!(result, Err(DcqError::HardStop(_)) | Ok(1)));
+    assert_eq!(
+        result.expect("the consumer must receive the proven prefix"),
+        1
+    );
+    assert!(matches!(
+        appender.poll_completed_commits_into_bounded(&mut observed, budget),
+        Err(DcqError::HardStop(_))
+    ));
     assert_eq!(observed.len(), 1);
     assert_eq!(observed[0].committed_group_id, first.group_id);
     assert!(matches!(
@@ -411,6 +422,46 @@ fn check_single_flight_expired_follower(poll_before_receipt: bool) {
             expiry
         );
     }
+}
+
+// Use the real sealed submission rollback. A nanosecond cannot span
+// request preparation and local dispatch on the Linux monotonic clock.
+#[cfg(target_os = "linux")]
+#[test]
+fn expired_first_local_release_blocks_admission_after_withdrawal() {
+    let (_directory, mut appender) = runtime_durability_for_ordered_completion_test();
+    let (_sender, requests, _completions) =
+        install_test_barrier_worker_with_receiver(&mut appender);
+    appender.single_flight_conveyor = true;
+    appender.preconditioned_single_flight_conveyor = false;
+    appender.barrier_worker.deadline_budget_ns = 1;
+    let before = appender.state().barrier_submitted_end_bytes;
+    let first = appender.submit_raw_payload_async(b"first").unwrap_err();
+    assert!(matches!(first, DcqError::HardStop(_)));
+    assert!(requests.is_empty());
+    assert_eq!(appender.pending_commit_intent_count(), 0);
+    assert_eq!(appender.in_flight_commit_count(), 0);
+    appender.barrier_worker.deadline_budget_ns = 60_000_000_000;
+    assert!(matches!(
+        appender.poll_completed_commits_into(&mut Vec::new()),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(matches!(
+        appender.submit_raw_payload_async(b"after stop"),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(requests.is_empty());
+    assert_eq!(appender.state().barrier_submitted_end_bytes, before);
+    let snapshot = appender.commit_failure_snapshot();
+    assert!(snapshot.get("first_follower_expiry").is_none());
+    assert_eq!(
+        snapshot["first_local_release_expiry"]["first_pending_group"],
+        1
+    );
+    assert_eq!(
+        snapshot["first_local_release_expiry"]["issued_not_pending"],
+        0
+    );
 }
 
 // Two groups isolate the ordering between one dispatched fence and its queued successor.
