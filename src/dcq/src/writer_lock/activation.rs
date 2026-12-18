@@ -216,6 +216,36 @@ impl RawWriterActivation {
         self.verify_generation_receipt(generation, [0; 32], permit)
     }
 
+    /// Verify the second opening after an unsettled first opening with no raw stop.
+    /// Rebuild the original permit and record before checking the replacement grant.
+    pub fn verify_second_open_receipt(
+        &self,
+        enrollment_generation: &str,
+        first_digest: Digest32,
+        permit: Digest32,
+        record_digest: Digest32,
+    ) -> Result<()> {
+        if self.generation != 2
+            || !self.open
+            || Digest32::from(Sha256::digest(self.encode())) != record_digest
+        {
+            return Err(CHANGED);
+        }
+        self.verify_generation_receipt(enrollment_generation, [0; 32], permit)?;
+        let mut prior = self.clone();
+        prior.generation = 0;
+        prior.open = false;
+        prior.permit = [0; 32];
+        prior.permit = prior.required_permit([0; 32])?;
+        prior.generation = 1;
+        prior.open = true;
+        prior.verify_first_open_receipt(enrollment_generation, prior.permit, first_digest)?;
+        if prior.required_permit([0; 32])? != permit {
+            return Err(CHANGED);
+        }
+        Ok(())
+    }
+
     /// Compute the first permit without creating activation state. The caller
     /// can publish this exact digest while the partition remains held closed.
     pub fn prospective_initial_permit(
@@ -865,6 +895,50 @@ mod tests {
             .unwrap();
         assert!(check().is_err());
         next.finish_drain().unwrap();
+    }
+
+    #[test]
+    fn second_open_receipt_requires_the_unsettled_first_opening_and_replacement_grant() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("node-a/raw/md.EXAMPLE.market/p1/n1");
+        let lock = locked(&path);
+        let generation = "ab".repeat(32);
+        let zero = [0; 32];
+        let permit =
+            RawWriterActivation::planned_generation_permit(&path, &generation, zero).unwrap();
+        let initial =
+            RawWriterActivation::enroll_or_verify_for_generation(&lock, &generation, zero, permit)
+                .unwrap();
+        let read = || RawWriterActivation::inspect(&path).unwrap();
+        let digest = || Digest32::from(Sha256::digest(fs::read(path.join(NAME)).unwrap()));
+        let first = initial.arm(lock.clone(), zero, permit).unwrap();
+        let previous = digest();
+        drop(first);
+        let replacement = read().required_permit(zero).unwrap();
+        assert_ne!(replacement, permit);
+        let check =
+            || read().verify_second_open_receipt(&generation, previous, replacement, digest());
+        assert!(check().is_err());
+        let second = read().arm(lock.clone(), zero, replacement).unwrap();
+        check().unwrap();
+        assert!(read()
+            .verify_first_open_receipt(&generation, replacement, digest())
+            .is_err());
+        for (enrollment, prior, grant, record) in [
+            ("cd".repeat(32), previous, replacement, digest()),
+            (generation.clone(), digest(), replacement, digest()),
+            (generation.clone(), previous, permit, digest()),
+            (generation.clone(), previous, replacement, previous),
+        ] {
+            assert!(read()
+                .verify_second_open_receipt(&enrollment, prior, grant, record)
+                .is_err());
+        }
+        second.finish_drain().unwrap();
+        assert!(check().is_err());
+        let third = read().arm(lock, zero, replacement).unwrap();
+        assert!(check().is_err());
+        third.finish_drain().unwrap();
     }
 
     #[test]
