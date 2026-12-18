@@ -106,12 +106,9 @@ pub fn scheduler_recovery_threshold_exceeded(
     commit_latency_exceeded || lag_exceeded
 }
 
-/// Return whether scheduler inputs are blind due to missing PSI/cgroup CPU signals.
-///
-/// This helper models the mandatory `scheduler_signal_blind` state: when either
-/// PSI or cgroup CPU signal family is unavailable, maintenance roles must yield.
+/// Maintenance must yield if pressure, CPU quota or steal data is unavailable.
 pub fn scheduler_signal_blind(signals: SchedulerSignals) -> bool {
-    !psi_available(signals) || !cgroup_cpu_available(signals)
+    !psi_available(signals) || !cgroup_cpu_available(signals) || signals.steal_ratio.is_none()
 }
 
 /// Evaluate scheduler mode with certified fail-closed behavior.

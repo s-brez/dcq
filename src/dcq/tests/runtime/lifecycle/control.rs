@@ -2,6 +2,54 @@ use super::*;
 
 #[test]
 fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
+    check_control_loop_hysteresis(SchedulerSignals {
+        cpu_pressure_full_avg10: Some(0.3),
+        ..normal_signals()
+    });
+}
+
+#[test]
+fn runtime_lifecycle_controller_scheduler_gap_alone_throttles_expected() {
+    check_control_loop_hysteresis(SchedulerSignals {
+        scheduler_gap_us: Some(5_001),
+        ..normal_signals()
+    });
+}
+
+#[test]
+fn runtime_lifecycle_controller_wake_delay_alone_throttles_expected() {
+    check_control_loop_hysteresis(SchedulerSignals {
+        wake_to_run_p99_us: Some(5_001),
+        ..normal_signals()
+    });
+}
+
+fn check_control_loop_hysteresis(throttled_signals: SchedulerSignals) {
+    check_control_loop_pacing(throttled_signals, None);
+}
+
+#[test]
+fn runtime_lifecycle_controller_pressure_preserves_measured_timing() {
+    // Pin the active timing inside the wider profile envelope. Verify
+    // throttle, recovery, oscillation and the subsequent clear dwell.
+    check_control_loop_pacing(
+        SchedulerSignals {
+            cpu_pressure_full_avg10: Some(0.3),
+            ..normal_signals()
+        },
+        Some(dcq::storage::BarrierTiming {
+            clean_floor_us: 10,
+            epoch_us: 10,
+            commit_max_delay_us: 75,
+            durability_max_delay_us: 50,
+        }),
+    );
+}
+
+fn check_control_loop_pacing(
+    throttled_signals: SchedulerSignals,
+    measured: Option<dcq::storage::BarrierTiming>,
+) {
     let tmp = tempfile::tempdir().expect("tempdir");
     let cert_paths = [tmp.path()];
     let members = vec![
@@ -20,8 +68,14 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
     let agg = capabilities("custom.v1");
     let manifest = transport_manifest(&edge);
     let partition_keys = partition_keys();
-    let profile = control_loop_profile_defaults();
-    let mut controller = RuntimeLifecycleController::new(0);
+    let mut profile = control_loop_profile_defaults();
+    if let Some(timing) = measured {
+        profile.defaults.insert(
+            "durability_max_delay_us".into(),
+            timing.durability_max_delay_us.into(),
+        );
+    }
+    let mut controller = RuntimeLifecycleController::new_with_storage_timing(0, measured);
 
     controller
         .startup(RuntimeStartupInput {
@@ -67,22 +121,6 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
         })
         .expect("startup");
 
-    let throttled_signals = SchedulerSignals {
-        cpu_pressure_some_avg10: Some(0.0),
-        cpu_pressure_full_avg10: Some(0.3),
-        io_pressure_some_avg10: Some(0.0),
-        io_pressure_full_avg10: Some(0.0),
-        cpu_throttle_ratio: Some(0.0),
-        steal_ratio: Some(0.0),
-        dirty_headroom_bytes: 4096,
-        barrier_duration_p95_us: None,
-        barrier_duration_p99_us: None,
-        tailer_lag_records: None,
-
-        scheduler_gap_us: None,
-
-        wake_to_run_p99_us: None,
-    };
     let oscillation_signals = SchedulerSignals {
         barrier_duration_p99_us: Some(6_000),
         tailer_lag_records: Some(20_000),
@@ -178,7 +216,7 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
     assert!(!tick2.control_loop_output.oscillation_mode);
     assert_eq!(
         tick2.control_loop_output.durability_max_delay_us_resolved,
-        200
+        measured.map_or(200, |t| t.durability_max_delay_us)
     );
 
     let tick3 = controller
@@ -266,8 +304,15 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
     assert!(tick4.control_loop_output.oscillation_mode);
     assert_eq!(
         tick4.control_loop_output.durability_max_delay_us_resolved,
-        200
+        measured.map_or(200, |t| t.durability_max_delay_us)
     );
+    if let Some(timing) = measured {
+        assert_eq!(
+            tick4.control_loop_output.commit_max_delay_us_resolved,
+            timing.commit_max_delay_us
+        );
+        assert_eq!(tick4.control_loop_output.commit_max_records_resolved, 256);
+    }
 
     let clear_signals = normal_signals();
 
@@ -342,6 +387,12 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
         })
         .expect("tick6");
     assert!(tick6.control_loop_output.oscillation_mode);
+    assert_eq!(
+        tick6
+            .control_loop_output
+            .writeback_max_bytes_per_sec_effective,
+        0
+    );
 
     let tick7 = controller
         .drift_tick(RuntimeDriftTickInput {
@@ -414,6 +465,12 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
         })
         .expect("tick8");
     assert!(tick8.control_loop_output.oscillation_mode);
+    assert_eq!(
+        tick8
+            .control_loop_output
+            .writeback_max_bytes_per_sec_effective,
+        0
+    );
 
     let tick9 = controller
         .drift_tick(RuntimeDriftTickInput {
@@ -450,6 +507,12 @@ fn runtime_lifecycle_controller_control_loop_hysteresis_expected() {
         })
         .expect("tick9");
     assert!(!tick9.control_loop_output.oscillation_mode);
+    assert_eq!(
+        tick9
+            .control_loop_output
+            .writeback_max_bytes_per_sec_effective,
+        1_000_000
+    );
 }
 
 #[test]
@@ -571,6 +634,12 @@ fn runtime_lifecycle_controller_blocks_ingest_when_admissions_paused_expected() 
         })
         .expect("drift tick");
     assert!(drift.control_loop_output.pause_admissions);
+    assert_eq!(
+        drift
+            .control_loop_output
+            .writeback_max_bytes_per_sec_effective,
+        4_000_000
+    );
 
     let err = controller
         .no_bp_ingest_gate(RuntimeNoBpIngestInput {

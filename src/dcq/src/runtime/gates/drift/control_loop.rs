@@ -136,16 +136,17 @@ pub(in crate::runtime::gates) fn resolve_runtime_control_loop_output(
         default_u64_from_profile(defaults, "proactive_writeback_window_bytes", 0)?;
 
     if shared_vcpu_profile && scheduler_mode == SchedulerMode::Recovery {
-        commit_max_delay_us_resolved = commit_max_delay_us_resolved.saturating_div(2).max(1);
+        // Registered devices keep their measured delays until requalification.
+        if timing.measured.is_none() {
+            commit_max_delay_us_resolved = commit_max_delay_us_resolved.saturating_div(2).max(1);
+            durability_max_delay_us_resolved = durability_max_delay_us_resolved
+                .saturating_div(2)
+                .max(durability_max_delay_min);
+        }
         commit_max_records_resolved = commit_max_records_resolved.saturating_div(2).max(1);
-    }
-    if shared_vcpu_profile && scheduler_mode == SchedulerMode::Recovery {
         max_uncommitted_bytes_resolved = max_uncommitted_bytes_resolved
             .saturating_div(2)
             .max(max_uncommitted_min);
-        durability_max_delay_us_resolved = durability_max_delay_us_resolved
-            .saturating_div(2)
-            .max(durability_max_delay_min);
     }
     if let Some(flush_floor_p99_us) = flush_floor_p99_us {
         if flush_floor_p99_us > commit_max_delay_us_max
@@ -159,9 +160,9 @@ pub(in crate::runtime::gates) fn resolve_runtime_control_loop_output(
         durability_max_delay_us_resolved = durability_max_delay_us_resolved.max(flush_floor_p99_us);
     }
 
-    let throttled_trigger = shared_vcpu_profile
-        && (scheduler_mode == SchedulerMode::Degraded || scheduler_mode == SchedulerMode::Recovery)
-        && throttled_control_trigger(scheduler_thresholds, scheduler_signals);
+    // A scheduler gap can exceed the pacing limit even in normal scheduler mode.
+    let throttled_trigger =
+        shared_vcpu_profile && throttled_control_trigger(scheduler_thresholds, scheduler_signals);
     let oscillation_trigger = shared_vcpu_profile
         && (scheduler_mode == SchedulerMode::Degraded || scheduler_mode == SchedulerMode::Recovery)
         && oscillation_control_trigger(scheduler_thresholds, scheduler_signals);
@@ -171,10 +172,11 @@ pub(in crate::runtime::gates) fn resolve_runtime_control_loop_output(
         throttled_trigger,
         oscillation_trigger,
     );
-    // In throttled/oscillation control, widen durability batching to the configured maxima.
     if shared_vcpu_profile && (throttled_mode || oscillation_mode) {
         max_uncommitted_bytes_resolved = max_uncommitted_max;
-        durability_max_delay_us_resolved = durability_max_delay_max;
+        if timing.measured.is_none() {
+            durability_max_delay_us_resolved = durability_max_delay_max;
+        }
     }
 
     // Enforce dirty-headroom coupling off the writer hot path.
@@ -197,7 +199,7 @@ pub(in crate::runtime::gates) fn resolve_runtime_control_loop_output(
         && (scheduler_signals.dirty_headroom_bytes < scheduler_thresholds.dirty_headroom_min_bytes
             || !coupling_satisfied);
 
-    let mut writeback_max_bytes_per_sec_effective = if throttled_mode {
+    let mut writeback_max_bytes_per_sec_effective = if throttled_mode || oscillation_mode {
         0
     } else {
         configured_writeback_max

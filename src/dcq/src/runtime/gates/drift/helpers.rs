@@ -30,15 +30,7 @@ pub(in crate::runtime::gates) fn cpu_signals_unavailable(
     shared_vcpu_profile: bool,
     signals: SchedulerSignals,
 ) -> bool {
-    if !shared_vcpu_profile {
-        return false;
-    }
-    let psi_unavailable = signals.cpu_pressure_some_avg10.is_none()
-        && signals.cpu_pressure_full_avg10.is_none()
-        && signals.io_pressure_some_avg10.is_none()
-        && signals.io_pressure_full_avg10.is_none();
-    let cgroup_cpu_unavailable = signals.cpu_throttle_ratio.is_none();
-    psi_unavailable && cgroup_cpu_unavailable
+    shared_vcpu_profile && signals.cpu_throttle_ratio.is_none()
 }
 
 pub(in crate::runtime::gates) fn resolve_append_wake_syscalls_required_by_wait_profile(

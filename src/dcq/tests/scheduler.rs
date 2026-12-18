@@ -335,7 +335,7 @@ fn scheduler_signal_blind_and_psi_threshold_helpers_expected() {
         p99_commit_latency_us_max: Some(5_000),
         lag_high_records: Some(10_000),
     };
-    let blind = scheduler_signal_blind(SchedulerSignals {
+    let signals = SchedulerSignals {
         cpu_pressure_some_avg10: Some(0.0),
         cpu_pressure_full_avg10: Some(0.0),
         io_pressure_some_avg10: Some(0.0),
@@ -350,8 +350,22 @@ fn scheduler_signal_blind_and_psi_threshold_helpers_expected() {
         scheduler_gap_us: None,
 
         wake_to_run_p99_us: None,
-    });
-    assert!(blind);
+    };
+    assert!(scheduler_signal_blind(signals));
+    let complete = SchedulerSignals {
+        cpu_throttle_ratio: Some(0.0),
+        ..signals
+    };
+    assert!(!scheduler_signal_blind(complete));
+    let missing_steal = SchedulerSignals {
+        steal_ratio: None,
+        ..complete
+    };
+    assert!(scheduler_signal_blind(missing_steal));
+    assert_eq!(
+        evaluate_scheduler_mode(false, thresholds, missing_steal).unwrap(),
+        SchedulerMode::Normal
+    );
 
     let psi_exceeded = scheduler_psi_threshold_exceeded(
         thresholds,
