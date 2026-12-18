@@ -15,6 +15,14 @@ use crate::append::{resolve_crc32c_append_dispatch, validate_single_pass_crc_dis
 const CAPTURE_HINT_COMMIT_PROGRESS_SNAPSHOT_SPINS: u32 = 8;
 
 impl RuntimeDurabilityAppender {
+    #[inline]
+    fn ensure_local_release_open(&self) -> Result<()> {
+        if let Some(stop) = &self.local_release_expiry {
+            return Err(stop.error());
+        }
+        Ok(())
+    }
+
     /// Return the settings used to start this appender and its barrier worker.
     pub fn runtime_barrier_config_for_diagnostics(&self) -> RuntimeRawBarrierEffectiveConfig {
         *self.barrier_config
@@ -970,6 +978,9 @@ impl RuntimeDurabilityAppender {
     /// Return how many async barrier submission slots remain before the raw
     /// submit lane must stop accepting additional groups.
     pub fn async_submission_slots_remaining(&self) -> u64 {
+        if self.local_release_expiry.is_some() {
+            return 0;
+        }
         (self.barrier_queue_capacity as u64).saturating_sub(self.in_flight_commit_count())
     }
 
@@ -999,6 +1010,17 @@ impl RuntimeDurabilityAppender {
         let ready = self.drain_ready_commits_into_bounded(out, max_commits);
         if ready == max_commits {
             return Ok(ready);
+        }
+        if let Err(error) = self.ensure_local_release_open() {
+            // An issued leader can still complete after local admission closes.
+            let (disconnected, advanced) =
+                self.collect_and_advance_available_completions_into(out, max_commits - ready)?;
+            self.ensure_no_missing_barrier_completion_after_disconnect(disconnected)?;
+            if ready + advanced != 0 {
+                return Ok(ready + advanced);
+            }
+            self.barrier_worker.ensure_not_failed()?;
+            return Err(error);
         }
         // A physical follower can spend its entire residence allowance behind
         // the leader. Recheck eligibility when ordered completion releases it.

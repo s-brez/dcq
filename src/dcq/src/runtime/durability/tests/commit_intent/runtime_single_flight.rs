@@ -363,6 +363,8 @@ fn check_single_flight_expired_follower(poll_before_receipt: bool, budget: usize
     }
     assert_eq!(appender.in_flight_commit_count(), 10);
     assert_eq!(appender.pending_commit_intent_count(), 9);
+    let copied = (budget == 10)
+        .then(|| super::super::runtime_raw_pending::fill(&mut appender, 42, false).unwrap());
     let origin = RuntimeTimingStart::capture_offset_ago(Duration::from_secs(61));
     for request in &mut appender.pending_barrier_requests {
         request.deadline_started_at = origin;
@@ -403,10 +405,24 @@ fn check_single_flight_expired_follower(poll_before_receipt: bool, budget: usize
         appender.flush_pending_commit_intents(),
         Err(DcqError::HardStop(_))
     ));
+    assert_eq!(appender.async_submission_slots_remaining(), 0);
     assert!(matches!(
-        appender.submit_raw_payload_async(b"after stop"),
+        appender.stage_raw_payload_into_open_block(b"after stop"),
         Err(DcqError::HardStop(_))
     ));
+    if let Some(copied) = copied {
+        assert!(matches!(
+            appender.finish_raw_payload_pending_stage(copied),
+            Err(DcqError::HardStop(_))
+        ));
+        assert_eq!(appender.open_raw_block_record_count(), 0);
+    } else {
+        assert!(appender.open_raw_block.is_none());
+        assert!(matches!(
+            appender.submit_raw_payload_async(b"after stop"),
+            Err(DcqError::HardStop(_))
+        ));
+    }
     assert!(requests.is_empty());
     let state = appender.state();
     assert_eq!(state.committed_end_bytes, first.barrier_submitted_end_bytes);
@@ -452,6 +468,19 @@ fn expired_first_local_release_blocks_admission_after_withdrawal() {
     ));
     assert!(requests.is_empty());
     assert_eq!(appender.state().barrier_submitted_end_bytes, before);
+    assert_eq!(appender.async_submission_slots_remaining(), 0);
+    assert!(matches!(
+        appender.stage_raw_payload_into_open_block(b"after withdrawal"),
+        Err(DcqError::HardStop(_))
+    ));
+    assert!(appender.open_raw_block.is_none());
+    assert!(matches!(
+        super::super::runtime_raw_pending::fill(&mut appender, 42, false),
+        Err(RuntimeRawPayloadStageFillError::Stage(DcqError::HardStop(
+            _
+        )))
+    ));
+    assert!(appender.open_raw_block.is_none());
     let snapshot = appender.commit_failure_snapshot();
     assert!(snapshot.get("first_follower_expiry").is_none());
     assert_eq!(

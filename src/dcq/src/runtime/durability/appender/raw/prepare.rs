@@ -7,6 +7,7 @@ impl RuntimeDurabilityAppender {
         payload_len: usize,
         extend_pretouch: bool,
     ) -> Result<RawStagePlan> {
+        self.ensure_local_release_open()?;
         let runtime_policy = self.runtime_raw_append_policy;
         if payload_len > self.append_limits.max_raw_record_bytes as usize {
             return Err(DcqError::HardStop("record payload exceeds configured max"));
@@ -118,6 +119,7 @@ impl RuntimeDurabilityAppender {
         projected_block_bytes: u64,
         record_stride_bytes: usize,
     ) -> Result<RawStagePlan> {
+        self.ensure_local_release_open()?;
         let runtime_policy = self.runtime_raw_append_policy;
         if payload_len > self.append_limits.max_raw_record_bytes as usize {
             return Err(DcqError::HardStop("record payload exceeds configured max"));

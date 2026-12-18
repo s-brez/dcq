@@ -34,7 +34,7 @@ fn raw_writer(single_pass: bool) -> (tempfile::TempDir, RuntimeDurabilityAppende
     (tmp, durability)
 }
 
-fn fill(
+pub(super) fn fill(
     writer: &mut RuntimeDurabilityAppender,
     byte: u8,
     reject: bool,

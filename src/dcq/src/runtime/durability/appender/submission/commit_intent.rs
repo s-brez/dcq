@@ -504,9 +504,7 @@ impl RuntimeDurabilityAppender {
     pub(in crate::runtime::durability::appender) fn flush_pending_commit_intents_if_deadline_due(
         &mut self,
     ) -> Result<usize> {
-        if let Some(stop) = &self.local_release_expiry {
-            return Err(stop.error());
-        }
+        self.ensure_local_release_open()?;
         if self.pending_commit_intent_deadline_due() {
             return self.try_flush_pending_commit_intents_for_reason(
                 RuntimeCommitIntentFlushReason::Deadline,
@@ -859,9 +857,7 @@ impl RuntimeDurabilityAppender {
         let Some(request) = self.pending_barrier_requests.front() else {
             return Ok(());
         };
-        if let Some(stop) = &self.local_release_expiry {
-            return Err(stop.error());
-        }
+        self.ensure_local_release_open()?;
         if request.deadline_budget_ns == 0 {
             return Ok(());
         }
@@ -875,10 +871,11 @@ impl RuntimeDurabilityAppender {
         evidence["decision_age_ns"] = serde_json::json!(age_ns);
         evidence["observation_wall_ns"] =
             serde_json::json!(started.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64);
+        let waited_for_prior = self.submitted_but_not_pending_commit_count() != 0;
         let stop = self
             .local_release_expiry
             .insert(Box::new(LocalReleaseExpiry {
-                waited_for_prior: request.submitted.timing.in_flight_fence_count_at_submit != 0,
+                waited_for_prior,
                 evidence,
             }));
         Err(stop.error())
