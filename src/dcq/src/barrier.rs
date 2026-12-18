@@ -249,6 +249,24 @@ impl RuntimeTimingStart {
     }
 
     #[inline(always)]
+    pub(crate) fn is_enabled(self) -> bool {
+        self.0.is_some()
+    }
+
+    /// Close one timed interval and start the next at the same instant.
+    #[inline(always)]
+    pub(crate) fn restart_ns(&mut self) -> u64 {
+        let Some(start) = self.0.as_mut() else {
+            return 0;
+        };
+        let now = Instant::now();
+        let previous = std::mem::replace(start, now);
+        now.saturating_duration_since(previous)
+            .as_nanos()
+            .min(u128::from(u64::MAX)) as u64
+    }
+
+    #[inline(always)]
     pub(crate) fn elapsed_ns(self) -> u64 {
         self.0
             .map(|start| start.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64)

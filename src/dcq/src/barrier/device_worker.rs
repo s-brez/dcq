@@ -932,8 +932,18 @@ mod tests {
 
     #[test]
     fn delayed_successful_sync_keeps_physical_evidence_when_the_follower_expires() {
+        // Followers share the first write deadline until physical completion.
+        delayed_leader(2);
+        delayed_leader(10);
+    }
+
+    #[test]
+    fn late_sync_return_without_an_overdue_follower_preserves_success() {
+        delayed_leader(1);
+    }
+
+    fn delayed_leader(depth: usize) {
         use super::super::write_deadline::{MappedWriteClock, WriteClock};
-        // Exactly two groups distinguish physical return from ordered credit.
         let worker = QueueWorker::start(DeviceEpochConfig {
             window: Duration::from_micros(150),
             metadata_start_bound: Duration::from_secs(2),
@@ -946,12 +956,12 @@ mod tests {
         file.set_len(DATA_START as u64 + 4096).unwrap();
         let (mut request, receipt) =
             job("delayed", file, 1, Instant::now() + Duration::from_secs(2));
-        let clock = Arc::new(WriteClock::new(Duration::from_micros(51_936)));
+        let clock = Arc::new(WriteClock::new(Duration::from_millis(50)));
         let selected = request.writes.file;
         clock.recover_prefix(1, || Ok(())).unwrap();
         clock.select(selected).unwrap();
         let map = MappedWriteClock::new(clock.clone(), selected).unwrap();
-        map.set_capacity(2).unwrap();
+        map.set_capacity(depth).unwrap();
         let stage = |id| {
             let mut fill = map.provisional(id).unwrap();
             fill.accept();
@@ -961,28 +971,54 @@ mod tests {
             window
         };
         let first = stage(1);
-        let follower = stage(2);
-        assert_eq!(first.deadline, follower.deadline);
+        let followers: Vec<_> = (2..=depth as u64).map(stage).collect();
+        for follower in &followers {
+            assert_eq!(first.deadline, follower.deadline);
+        }
         request.writes = first;
         request.deadline = first.deadline;
         request.clock = clock.clone();
         request.fault = Some(InjectedIoFault::DelayedReturn);
-        assert!(worker
-            .commit(request, &clock.device_progress, &receipt, None)
-            .is_err());
+        let result = worker.commit(request, &clock.device_progress, &receipt, None);
         let sample = clock.failure_snapshot();
-        assert_eq!(sample["issued"], 2);
+        assert_eq!(sample["issued"], depth);
         assert_eq!(sample["started"], 1);
         assert_eq!(sample["completed"], 1);
+        assert!(clock.queue_expired_before_writeback.get().is_none());
+        assert!(worker.running());
+        if followers.is_empty() {
+            let (observed, _) = result.unwrap();
+            assert!(observed > first.deadline);
+            assert_eq!(sample["failed"], false);
+            assert!(clock.device_failure.get().is_none());
+            return;
+        }
+        assert!(result.is_err());
         assert_eq!(sample["failed"], true);
         assert_eq!(sample["device_failure"]["stage"], "physical_prefix");
         assert_eq!(sample["device_failure"]["sync_ok"], true);
         let evidence = clock.device_failure.get().unwrap();
         let (check, observed, ok) = evidence.physical_call_for(first).unwrap();
-        assert!(ok && check <= first.deadline && observed > follower.deadline);
-        assert!(evidence.physical_call_for(follower).is_none());
-        assert!(clock.queue_expired_before_writeback.get().is_none());
-        assert!(worker.running());
+        assert!(ok && check <= first.deadline && observed > first.deadline);
+        for follower in followers {
+            assert!(evidence.physical_call_for(follower).is_none());
+        }
+        // A missed partition start leaves the shared worker able to
+        // serve a new, independently timed request on a different file.
+        let peer_file = tempfile::tempfile().unwrap();
+        peer_file.set_len(DATA_START as u64 + 4096).unwrap();
+        let (peer, reply) = job(
+            "after-delay",
+            peer_file,
+            1,
+            Instant::now() + Duration::from_secs(2),
+        );
+        let peer_clock = peer.clock.clone();
+        worker
+            .commit(peer, &peer_clock.device_progress, &reply, None)
+            .unwrap();
+        assert_eq!(peer_clock.failure_snapshot()["completed"], 1);
+        assert_eq!(clock.failure_snapshot()["completed"], 1);
     }
 
     #[test]

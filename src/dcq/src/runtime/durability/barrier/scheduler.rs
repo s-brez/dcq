@@ -5,6 +5,7 @@ impl RuntimeBarrierWorker {
     const FAILED_REASON_COMMIT_INTENT_DEADLINE_MISS_BEFORE_WORKER_START: u8 = 1;
     const FAILED_REASON_PRIOR_FENCE_BACKLOG_DEADLINE: u8 = 2;
     const FAILED_REASON_WORKER_WAKE_TO_RUN_BUDGET_EXCEEDED: u8 = 3;
+    const FAILED_REASON_TIMING_UNAVAILABLE: u8 = 4;
 
     #[inline(always)]
     pub(super) fn failure_error(reason_code: u8) -> DcqError {
@@ -19,6 +20,9 @@ impl RuntimeBarrierWorker {
             ),
             Self::FAILED_REASON_WORKER_WAKE_TO_RUN_BUDGET_EXCEEDED => DcqError::HardStop(
                 "RAW_BARRIER_WORKER_WAKE_RUN_OVER_BUDGET: runtime barrier deadline missed before fence start: worker_wake_to_run_budget_exceeded",
+            ),
+            Self::FAILED_REASON_TIMING_UNAVAILABLE => DcqError::HardStop(
+                "runtime barrier deadline missed before fence start: timing_unavailable",
             ),
             _ => DcqError::HardStop("runtime barrier worker failed"),
         }
@@ -419,6 +423,9 @@ impl RuntimeBarrierWorker {
         worker_scheduling_ns = worker_scheduling_ns.saturating_sub(pre_fence_coordination_wait_ns);
         if Self::commit_intent_pre_worker_ns(request) >= request.deadline_budget_ns {
             return Self::FAILED_REASON_COMMIT_INTENT_DEADLINE_MISS_BEFORE_WORKER_START;
+        }
+        if !request.submitted_at.is_enabled() || !worker_started.is_enabled() {
+            return Self::FAILED_REASON_TIMING_UNAVAILABLE;
         }
         if prior_fence_ns > 0
             && (prior_fence_ns >= request.deadline_budget_ns

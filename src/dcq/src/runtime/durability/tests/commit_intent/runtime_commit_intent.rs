@@ -60,6 +60,55 @@ fn runtime_commit_intent_batcher_forms_two_group_coverage_before_worker_expected
 }
 
 #[test]
+fn commit_intent_residence_precedes_worker_queue_time_without_moving_the_deadline() {
+    // A single held intent separates local residence from worker scheduling.
+    // Pin only the optional diagnostic clock, leaving the deadline clock live.
+    for timed in [true, false] {
+        let (_dir, mut appender) = runtime_durability_for_ordered_completion_test();
+        let (_, requests, _results) = install_test_barrier_worker_with_receiver(&mut appender);
+        appender.single_flight_conveyor = false;
+        appender.commit_intent_batching = true;
+        appender.barrier_max_coalesce = 2;
+        appender.commit_intent_max_residence_ns = 60_000_000_000;
+        appender.barrier_worker.deadline_budget_ns = 60_000_000_000;
+        appender.submit_raw_payload_async(b"held").unwrap();
+        let local = appender.pending_barrier_requests.front_mut().unwrap();
+        let deadline = local
+            .deadline_started_at
+            .deadline_after_ns(local.deadline_budget_ns);
+        assert!(deadline.is_some());
+        local.submitted_at = if timed {
+            RuntimeTimingStart::capture_offset_ago(Duration::from_millis(22))
+        } else {
+            RuntimeTimingStart::disabled()
+        };
+        let before = std::time::Instant::now();
+        assert_eq!(appender.flush_pending_commit_intents().unwrap(), 1);
+        let released = requests.try_recv().unwrap();
+        let after = std::time::Instant::now();
+        assert_eq!(
+            released
+                .deadline_started_at
+                .deadline_after_ns(released.deadline_budget_ns),
+            deadline
+        );
+        let queued = released.submitted_at.deadline_after_ns(0);
+        let residence = released.submitted.timing.commit_intent_residence_ns;
+        if timed {
+            assert!(residence >= 22_000_000);
+            assert!(
+                (before..=after).contains(&queued.unwrap()),
+                "local hold counted as worker time"
+            );
+        } else {
+            assert_eq!(residence, 0);
+            assert!(queued.is_none());
+        }
+        assert_eq!(appender.in_flight_commit_count(), 1);
+    }
+}
+
+#[test]
 fn runtime_commit_intent_deadline_clock_is_always_on_expected() {
     let (request_tx, _request_rx) =
         barrier_channel::bounded::<RuntimeBarrierRequest>(RUNTIME_BARRIER_QUEUE_CAPACITY);
@@ -337,7 +386,10 @@ fn check_single_group_deadline(write_age: Duration, expect_expired: bool) {
     let result = durability.wait_for_commit_group(pending.group_id);
     if expect_expired {
         assert!(
-            matches!(result, Err(DcqError::HardStop(reason)) if reason.contains("deadline missed before fence start"))
+            matches!(&result, Err(DcqError::HardStop(reason))
+                if reason.contains("deadline missed before fence start")
+                    && reason.contains("timing_unavailable")),
+            "disabled queue timing cannot attribute the expired fence to a worker: {result:?}"
         );
         assert_eq!(durability.state().committed_end_bytes, DATA_START as u64);
         assert_eq!(durability.commit_progress.snapshot_acquire(), prior_fence);
